@@ -78,5 +78,13 @@
   "herdr": {
     "slug": "herdr",
     "name": "Herdr"
+  },
+  "rust": {
+    "slug": "rust",
+    "name": "Rust"
+  },
+  "gpui": {
+    "slug": "gpui",
+    "name": "GPUI"
   }
 }

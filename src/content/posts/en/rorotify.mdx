@@ -1,0 +1,168 @@
+---
+title: 'Rorotify: Building a Spotify Client with Rust and GPUI'
+description: 'How I built Rorotify, a lightweight native Spotify client with Rust and GPUI, along with Gam, a P2P group listening feature with post-quantum E2EE using WebRTC and MLS.'
+thumbnail: https://assets.akuk.in/blog/thumbnails/Rorotify_%20Rust_%2B_GPUI_Spotify_Client.png
+publishedAt: '2026-12-25T12:33:05+09:00'
+topics: ['rust', 'gpui', 'go']
+author: 'gymynnym'
+draft: false
+---
+
+# Rorotify: Building a Spotify Client with Rust and GPUI
+
+![christmas-2026-demo](https://assets.akuk.in/blog/in-content/rorotify-client-christmas-2026-demo.webp)
+
+https://github.com/gymynnym/rorotify
+
+## Introduction
+
+```
+Get-CimInstance Win32_PerfFormattedData_PerfProc_Process |
+  Where-Object { $_.Name -match '^Spotify(#\d+)?$' } |
+  Select-Object Name, IDProcess, @{N='RAM (MB)'; E={[math]::Round($_.WorkingSetPrivate / 1e6, 1)}}
+
+Name      IDProcess RAM (MB)
+----      --------- --------
+Spotify       17556   207.20
+Spotify#1     19420     1.90
+Spotify#2     14764    52.50
+Spotify#3     18616    18.00
+Spotify#4     16364     7.00
+Spotify#5     19508   332.40
+Spotify#6     19656    50.10
+Spotify#7     19668    50.10
+Spotify#8      8800    63.20
+```
+
+On my Windows machine, the Spotify desktop app uses over 600MB of memory even while idle.
+
+The Spotify desktop app is [built with C++ and CEF (Chromium Embedded Framework)](https://engineering.atspotify.com/2021/04/building-the-future-of-our-desktop-apps), rendering a React-based UI through the Chromium engine. While this architecture is great for sharing code between web and desktop, it comes with significant memory overhead even when sitting idle.
+
+Recently, Discord has been working on Project Phoenix to address similar performance issues by rewriting its Electron-based desktop client with Rust and GPUI. Inspired by that, I built Rorotify, a lightweight native Spotify client powered by Rust and GPUI!
+
+I also independently reimplemented Spotify's Jam feature, which had never really worked reliably for me. Applying various security technologies along the way ended up being the most fun part of the project!
+
+## Building the Client
+
+![client-2](https://assets.akuk.in/blog/in-content/rorotify-client-2.png)
+
+### Rust + GPUI
+
+I chose Rust for the client specifically so I could use GPUI. GPUI is a Rust-based, GPU-accelerated UI framework developed by the Zed team. Instead of embedding a browser engine, it renders the UI directly on the GPU, while still offering a declarative React-like API that makes development pleasant!
+
+It also aligned well with Rorotify's core goals: staying minimal and low-memory.
+
+### Soloist & Spotify Web API
+
+Rorotify needs to play music through Spotify and fetch track metadata. I implemented those with [Spotify Soloist](https://developer.spotify.com/personal/documentation/soloist) and the [Spotify Web API](https://developer.spotify.com/personal/documentation/web-api), respectively.
+
+Spotify Soloist is an official headless client provided by Spotify. It plays music without a GUI and exposes a local WebSocket API for controlling playback and receiving state updates.
+
+There is an open-source alternative called [librespot](https://github.com/librespot-org/librespot), but it had not seen an official release in over a year. Relying on Spotify's officially supported tool felt like the safer choice for staying compatible with future updates.
+
+### Queue Management
+
+Rorotify spawns Soloist as a separate process and plays tracks one at a time using `--single-track` mode. Rather than handing the entire playback queue over to Soloist, Rorotify manages the queue itself. This gives me much more flexibility over queue control and also powers Gam, the group listening feature I describe below.
+
+### TOML Configuration & Vim-like Keybindings
+
+Everything in Rorotify can be configured through [TOML](https://github.com/toml-lang/toml) files:
+
+- `~/.config/rorotify/` : Base directory for Rorotify configuration files
+  - `config.toml`
+  - `credentials.toml`
+  - `keybindings.toml`
+  - `themes.toml`
+
+All of these files except `credentials.toml` are watched via [apps/client/src/config/watch.rs](https://github.com/gymynnym/rorotify/blob/master/apps/client/src/config/watch.rs) and applied to the app immediately on change. (A few properties still require a restart and do not take effect immediately!)
+
+With `keybindings.toml`, users can configure Vim-like keybindings, which are included by default. With `themes.toml`, you can customize the theme by setting your own color palette, shadow, and radius values.
+
+In addition, runtime state is stored as TOML files under `~/.local/state/rorotify/`!
+
+## Building the Gam Server
+
+For whatever reason, Spotify's Jam feature barely ever worked properly for me or the people around me. Tracks added to the shared queue would suddenly vanish or playback would halt, making it practically unusable. :(
+
+Since it was a feature I still genuinely wanted, I built Gam (Go + Jam) alongside Rorotify as a new group listening feature to replace Jam!
+
+> By the way, the name Rorotify comes from **R(ust) + G(o) + Spo(tify)**!
+
+### P2P (Peer-to-Peer)
+
+Routing a shared playback queue and playback state across multiple users through a central server felt unnecessarily inefficient. So I used WebRTC DataChannels for P2P communication in Gam.
+
+WebRTC discovers communication paths through ICE (Interactive Connectivity Establishment), using STUN and TURN servers.
+
+Clients first attempt a direct P2P connection via a STUN server, falling back to E2EE-encrypted relayed communication through a TURN server when needed.
+
+![Gam P2P Architecture](https://assets.akuk.in/blog/in-content/rorotify-gam-p2p.png 'Gam P2P architecture over WebRTC DataChannels')
+
+Normally, when a device inside a private network sends packets outward, NAT translates the source IP address and port to an externally reachable IP address and port, keeping a mapping table so response packets can be routed back to the internal device.
+
+A STUN server tells each client the source IP address and port it observed on incoming requests. Clients then exchange those addresses through a signaling server and send packets to each other to attempt UDP hole punching, enabling a direct P2P connection.
+
+![STUN and UDP Hole Punching](https://assets.akuk.in/blog/in-content/rorotify-gam-stun.png 'Direct P2P connection flow with STUN and UDP hole punching')
+
+However, some NAT configurations block incoming connections from other clients even to the mapped address. In those cases, traffic must go through a TURN relay server. Because the TURN server only relays packets already encrypted by the clients, it may see participant IP addresses and traffic volume, but it cannot inspect the contents.
+
+As a result, even the Rorotify server I host myself (`wss://rorotify.akuk.in/`) cannot view users' playback data in plaintext! (And I never log anything, not even ciphertext!)
+
+![TURN Relay Fallback](https://assets.akuk.in/blog/in-content/rorotify-gam-turn.png 'Encrypted TURN relay fallback under strict NAT policies')
+
+> For more details on STUN and TURN servers, see Wikipedia: [STUN](https://en.wikipedia.org/wiki/STUN), [TURN](https://en.wikipedia.org/wiki/Traversal_Using_Relays_around_NAT)
+
+### Post-Quantum E2EE (End-to-End Encryption)
+
+WebRTC DataChannels already encrypt traffic with DTLS by default, so even when traffic passes through a TURN relay, the server cannot read the payload.
+
+However, because Gam is a group listening feature where participants frequently join and leave, I wanted to go beyond per-connection encryption and add group-level key management along with post-quantum cryptography.
+
+To achieve this, I adopted MLS (Messaging Layer Security) with the following MLS ciphersuite:
+
+```
+MLS_128_MLKEM768X25519_CHACHA20POLY1305_SHA384_MLDSA44
+```
+
+| Role                             | Algorithm                                        |
+| -------------------------------- | ------------------------------------------------ |
+| Key exchange                     | Hybrid KEM combining ML-KEM-768 and X25519       |
+| Message encryption and integrity | ChaCha20-Poly1305                                |
+| Hashing and MLS key derivation   | SHA-384 with the corresponding HKDF construction |
+| Participant message signatures   | ML-DSA-44                                        |
+
+This configuration is an MLS ciphersuite that combines post-quantum key exchange with post-quantum digital signatures.
+
+### Playback State Synchronization
+
+Each participant plays audio locally through their own Soloist instance, while the host decides and broadcasts the shared queue and playback state.
+
+To keep playback synchronized across clients, each client measures RTT (Round-Trip Time) based on [Cristian's Algorithm](https://en.wikipedia.org/wiki/Cristian%27s_algorithm) and estimates its clock offset relative to the host, minimizing drift caused by network latency.
+
+![RTT Measurement and Clock Offset Sync](https://assets.akuk.in/blog/in-content/rorotify-gam-rtt.png "RTT measurement and clock offset synchronization with Cristian's Algorithm")
+
+This reduces playback position drift between participants even under network delay and minimizes audio stutters caused by unnecessary seeks.
+
+## Closing
+
+```pwsh
+Get-CimInstance Win32_PerfFormattedData_PerfProc_Process |
+  Where-Object { $_.Name -match '^(rorotify|soloist)(#\d+)?$' } |
+  Select-Object Name, IDProcess, @{N='RAM (MB)'; E={[math]::Round($_.WorkingSetPrivate / 1e6, 1)}}
+
+Name      IDProcess RAM (MB)
+----      --------- --------
+rorotify       1632    52.20
+soloist       17924    18.90
+soloist#1      9472     2.60
+```
+
+In the end, Rorotify together with its Soloist processes stays under 100MB of memory both when idle and while playing music, resulting in a lightweight, customizable Spotify client! (And you get a Jam-like feature that actually works!)
+
+Since minimalism is one of Rorotify's core goals, it does not include every feature Spotify offers. Even so, it achieved what I set out to build, and it was a great experience.
+
+Rorotify is open source and manages its required tool versions and scripts with [mise](https://mise.jdx.dev/), making it easy to develop and test locally! If you are interested in the project, feel free to contribute at https://github.com/gymynnym/rorotify! (Issues and PRs created with vibe coding are welcome too!)
+
+![christmas-2026-demo](https://assets.akuk.in/blog/in-content/rorotify-client-christmas-2026-demo.webp)
+
+I also added a snowfall effect for Christmas, so give it a try this holiday season!

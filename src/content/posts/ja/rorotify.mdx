@@ -1,0 +1,168 @@
+---
+title: 'Rorotify：Rust + GPUIで作るSpotifyクライアント開発記'
+description: 'RustとGPUIで軽量なネイティブSpotifyクライアント「Rorotify」を開発した記録と、WebRTCとMLSによる耐量子E2EEを備えたP2Pグループリスニング機能「Gam」の実装について紹介します。'
+thumbnail: https://assets.akuk.in/blog/thumbnails/Rorotify_%20Rust_%2B_GPUI_Spotify_Client.png
+publishedAt: '2026-12-25T12:33:05+09:00'
+topics: ['rust', 'gpui', 'go']
+author: 'gymynnym'
+draft: false
+---
+
+# Rorotify：Rust + GPUIで作るSpotifyクライアント開発記
+
+![christmas-2026-demo](https://assets.akuk.in/blog/in-content/rorotify-client-christmas-2026-demo.webp)
+
+https://github.com/gymynnym/rorotify
+
+## はじめに
+
+```
+Get-CimInstance Win32_PerfFormattedData_PerfProc_Process |
+  Where-Object { $_.Name -match '^Spotify(#\d+)?$' } |
+  Select-Object Name, IDProcess, @{N='RAM (MB)'; E={[math]::Round($_.WorkingSetPrivate / 1e6, 1)}}
+
+Name      IDProcess RAM (MB)
+----      --------- --------
+Spotify       17556   207.20
+Spotify#1     19420     1.90
+Spotify#2     14764    52.50
+Spotify#3     18616    18.00
+Spotify#4     16364     7.00
+Spotify#5     19508   332.40
+Spotify#6     19656    50.10
+Spotify#7     19668    50.10
+Spotify#8      8800    63.20
+```
+
+私のWindows環境では、Spotifyデスクトップアプリはアイドル状態でも600MB以上のメモリを消費します。
+
+Spotifyデスクトップアプリは[C++とCEF（Chromium Embedded Framework）をベースに開発](https://engineering.atspotify.com/2021/04/building-the-future-of-our-desktop-apps)されており、Chromiumエンジン上でReactベースのUIをレンダリングしています。この構成はWebとデスクトップ間でのコード再利用には有利ですが、アイドル状態でも大きなメモリオーバーヘッドが発生するという欠点があります。
+
+最近Discordは、こうしたパフォーマンス課題を改善するために、既存のElectronベースのデスクトップクライアントをRustとGPUIで書き直すProject Phoenixを進めています。それに刺激を受け、私もRustとGPUIをベースにした軽量なネイティブSpotifyクライアント「Rorotify」を開発してみました！
+
+さらに、普段からまともに動いた記憶がないSpotifyのJam機能も独自に再実装しました。その過程でさまざまなセキュリティ技術を取り入れたのですが、ここが一番面白いポイントです！
+
+## クライアント開発記
+
+![client-2](https://assets.akuk.in/blog/in-content/rorotify-client-2.png)
+
+### Rust + GPUI
+
+クライアントの開発言語にRustを選んだ理由は、GPUIを使うためです。GPUIはZedチームが開発したRustベースのGPUアクセラレーション対応UIフレームワークです。ブラウザーエンジンを組み込む代わりにGPUでUIをレンダリングしつつ、Reactに似た宣言的なUI記述方式をサポートしているため、開発しやすいのが魅力です！
+
+また、Rorotifyプロジェクトの中核目標であるminimalとlow-memoryにも合致していると判断しました。
+
+### Soloist & Spotify Web API
+
+RorotifyにはSpotify経由で音楽を再生する機能と楽曲情報を取得する機能が必要であり、それぞれ[Spotify Soloist](https://developer.spotify.com/personal/documentation/soloist)と[Spotify Web API](https://developer.spotify.com/personal/documentation/web-api)を使って実装しました。
+
+このうちSpotify Soloistは、Spotifyが公式に提供しているヘッドレスクライアントです。別途GUIを持たずに音楽を再生でき、ローカルのWebSocket APIを通じて再生を制御したり状態を受け取ったりできます。
+
+[librespot](https://github.com/librespot-org/librespot)というオープンソースの代替手段もありましたが、最後の正式リリースから1年以上更新が止まっていたため、今後のアップデートへの追従を考えるとSpotify公式サポートのライブラリを使うほうが安全だと判断しました。
+
+### 再生キュー管理
+
+RorotifyはSoloistを別プロセスとして起動し、`--single-track` モードを使って1曲ずつ再生します。このとき、全体の再生キューはSoloistに委ねず、Rorotify側で直接管理しています。おかげでキューをより柔軟に制御でき、後述するグループリスニング機能のGamでもこの仕組みを活用しています。
+
+### TOML設定とVim風キーバインド
+
+Rorotifyは[TOML](https://github.com/toml-lang/toml)ベースの設定ファイルですべての設定を制御できます。
+
+- `~/.config/rorotify/`：Rorotify設定ファイルの基準ディレクトリ
+  - `config.toml`
+  - `credentials.toml`
+  - `keybindings.toml`
+  - `themes.toml`
+
+`credentials.toml` を除く上記の設定ファイルは[apps/client/src/config/watch.rs](https://github.com/gymynnym/rorotify/blob/master/apps/client/src/config/watch.rs)によって変更が監視され、アプリへ即座に反映されます。（一部の項目は即時反映されません！）
+
+`keybindings.toml` を使えばVim風のキーバインドを構成でき、デフォルトでも組み込まれています。また、`themes.toml` で好みのカラーパレットやshadow、radiusの値を設定してテーマをカスタマイズできます。
+
+このほか、`~/.local/state/rorotify/` 配下には状態に関する情報がTOMLファイルとして保存されています！
+
+## Gamサーバー開発記
+
+なぜか私や周囲の環境では、SpotifyのJam機能がまともに動作したことがほとんどありませんでした。共有キューに追加した曲が突然消えたり再生が止まったりとさまざまな問題が起き、事実上使いものにならない状態でした。:(
+
+それでも自分にとっては欲しい機能だったため、Rorotifyの開発にあわせてJamを置き換える新しいグループリスニング機能「Gam（Go + Jam）」を作ってみました！
+
+> ちなみにRorotifyという名前の由来は **R(ust) + G(o) + Spo(tify)** です！
+
+### P2P（Peer-to-Peer）
+
+複数のユーザーがグループで再生キューや再生状態を共有するために中央サーバーを経由するのは非効率だと感じました。そこでGamではWebRTC DataChannelベースのP2P通信を採用しました。
+
+WebRTCはICE（Interactive Connectivity Establishment）によって通信経路を探索し、そのためにSTUN/TURNサーバーを利用します。
+
+まずSTUNサーバーを使ってP2P直接接続を試み、接続できない場合はフォールバックとしてTURNサーバー経由でE2EE暗号化されたリレー通信を行います。
+
+![Gam P2P Architecture](https://assets.akuk.in/blog/in-content/rorotify-gam-p2p.png 'WebRTC DataChannelベースのGam P2Pアーキテクチャ')
+
+一般に、プライベートネットワーク内の端末が外部へパケットを送信すると、NATは送信元IPアドレスとポートを外部から到達可能なIPアドレスとポートへ変換し、応答パケットを再び内部端末へ転送するためのマッピング情報を保持します。
+
+STUNサーバーは、自身に届いたリクエストの送信元IPアドレスとポートをクライアントに通知します。各クライアントは受け取ったアドレス情報をシグナリングサーバー経由で交換し、互いにパケットを送信してUDPホールパンチングを試みることで、P2Pの直接接続を確立できます。
+
+![STUN and UDP Hole Punching](https://assets.akuk.in/blog/in-content/rorotify-gam-stun.png 'STUNとUDPホールパンチングによるP2P直接接続の流れ')
+
+ただし、NATの設定によってはマッピングされたアドレス情報に対する他クライアントからの接続が遮断される場合もあります。そのようなケースではTURNリレーサーバー経由での通信が必要です。TURNサーバーはクライアント側で暗号化されたパケットを中継するだけなので、参加者間のIPやトラフィック量は見えても、通信の中身を復号して閲覧することはできません。
+
+そのため、私が直接ホストしているRorotifyサーバー（`wss://rorotify.akuk.in/`）であっても、ユーザーの再生情報を平文で閲覧することはできません！（暗号文であってもログは一切残していません！）
+
+![TURN Relay Fallback](https://assets.akuk.in/blog/in-content/rorotify-gam-turn.png '厳格なNAT環境におけるTURN暗号化リレーフォールバック構成')
+
+> STUNサーバーとTURNサーバーの詳細はWikipediaを参照してください：[STUN](https://en.wikipedia.org/wiki/STUN)、[TURN](https://en.wikipedia.org/wiki/Traversal_Using_Relays_around_NAT)
+
+### 耐量子E2EE（End-to-End Encryption）
+
+WebRTC DataChannelは標準でDTLSによる暗号化通信を提供しています。そのためTURNサーバーを経由しても、中継サーバーが通信内容を読み取ることはできません。
+
+しかしGamは複数の参加者が随時入退室するグループリスニング機能であるため、個別の接続単位の暗号化にとどまらず、グループ単位の鍵管理と耐量子暗号まで適用したいと考えました。
+
+そこでMLS（Messaging Layer Security）を導入し、次のMLS暗号スイートを採用しました。
+
+```
+MLS_128_MLKEM768X25519_CHACHA20POLY1305_SHA384_MLDSA44
+```
+
+| 役割                       | アルゴリズム                                    |
+| -------------------------- | ----------------------------------------------- |
+| 鍵交換                     | ML-KEM-768とX25519を組み合わせたハイブリッドKEM |
+| メッセージの暗号化と完全性 | ChaCha20-Poly1305                               |
+| ハッシュとMLS鍵導出        | SHA-384および対応するHKDF構成                   |
+| 参加者メッセージの電子署名 | ML-DSA-44                                       |
+
+この構成は、耐量子鍵交換と耐量子電子署名を組み合わせたMLS暗号スイートです。
+
+### 再生状態の同期
+
+すべての参加者は自身のSoloistで音源を再生し、ホストが共有キューと再生状態を決定して配信します。
+
+このとき各クライアント間で再生状態を同期するため、[Cristian's Algorithm](https://en.wikipedia.org/wiki/Cristian%27s_algorithm)をベースにRTT（Round-Trip Time）を計測し、ホストとの時計のオフセットを推定しています。この値を用いることで、ネットワーク遅延による誤差を最小限に抑えます。
+
+![RTT Measurement and Clock Offset Sync](https://assets.akuk.in/blog/in-content/rorotify-gam-rtt.png "Cristian's Algorithmに基づくRTT計測と時計オフセット同期")
+
+この仕組みにより、ネットワーク遅延が発生する環境でも参加者間の再生位置のズレを抑え、不要なシークによる再生途切れを最小限にできるようにしました。
+
+## おわりに
+
+```pwsh
+Get-CimInstance Win32_PerfFormattedData_PerfProc_Process |
+  Where-Object { $_.Name -match '^(rorotify|soloist)(#\d+)?$' } |
+  Select-Object Name, IDProcess, @{N='RAM (MB)'; E={[math]::Round($_.WorkingSetPrivate / 1e6, 1)}}
+
+Name      IDProcess RAM (MB)
+----      --------- --------
+rorotify       1632    52.20
+soloist       17924    18.90
+soloist#1      9472     2.60
+```
+
+開発の結果、RorotifyはSoloistプロセスと合わせてもアイドル時と音楽再生時の双方でメモリ使用量を100MB以下に抑えることができ、カスタマイズ可能な軽量Spotifyクライアントが完成しました！（まともに動くJam風の機能も使えます！）
+
+もちろんミニマリズムがRorotifyの主な目標であるため、Spotifyのすべての機能を備えているわけではありません。それでも当初の目的は達成でき、とてもよい経験になったと感じています。
+
+Rorotifyはオープンソースであり、[mise](https://mise.jdx.dev/)ベースで開発に必要なツールのバージョンやスクリプトを管理しているため、気軽に開発とテストができます！プロジェクトに興味を持たれた方は、ぜひ https://github.com/gymynnym/rorotify からコントリビュートしてください！（バイブコーディングで作られたIssueやPRも歓迎します！）
+
+![christmas-2026-demo](https://assets.akuk.in/blog/in-content/rorotify-client-christmas-2026-demo.webp)
+
+クリスマス記念に雪が降るエフェクトも追加したので、今年のクリスマスにぜひ使ってみてください！
