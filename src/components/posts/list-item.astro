@@ -32,38 +32,34 @@ const series = post.data.series ? await getEntry(post.data.series) : undefined;
 >
   <a
     href={postPath(locale, slug)}
-    class="bg-muted relative block aspect-video overflow-hidden rounded-md border"
+    class="bg-muted relative block aspect-video overflow-hidden rounded-md"
     aria-label={post.data.title}
   >
-    {
-      post.data.thumbnail ? (
-        <img
-          src={post.data.thumbnail}
-          alt=""
-          class="size-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
-          loading="lazy"
-        />
-      ) : (
-        <span class="bg-foreground text-background flex size-full items-center justify-center px-6 font-mono text-lg">
-          blog: gymynnym
-        </span>
-      )
-    }
+    {post.data.thumbnail ? (
+      <img
+        src={post.data.thumbnail}
+        alt=""
+        class="size-full scale-[1.02] object-cover object-center transition-transform duration-300 group-hover:scale-[1.04]"
+        loading="lazy"
+      />
+    ) : (
+      <span class="bg-foreground text-background flex size-full items-center justify-center px-6 font-mono text-lg">
+        blog: gymynnym
+      </span>
+    )}
   </a>
 
   <div class="flex min-w-0 flex-col gap-3 sm:py-1">
     <div class="text-muted-foreground flex flex-wrap items-center gap-2 text-xs leading-5">
       <time datetime={post.data.publishedAt.toISOString()}>{formatDate(post.data.publishedAt, locale)}</time>
-      {
-        series && (
-          <>
-            <span>·</span>
-            <a href={seriesPath(locale, series.data.slug)} class="hover:text-foreground transition-colors">
-              {series.data.name[locale]}
-            </a>
-          </>
-        )
-      }
+      {series && (
+        <>
+          <span>/</span>
+          <a href={seriesPath(locale, series.data.slug)} class="hover:text-foreground transition-colors">
+            {series.data.name[locale]}
+          </a>
+        </>
+      )}
     </div>
 
     <div class="space-y-2">
@@ -73,20 +69,20 @@ const series = post.data.series ? await getEntry(post.data.series) : undefined;
           class:list={[
             'hover:text-muted-foreground block leading-snug font-semibold tracking-tight text-balance transition-colors',
             compact ? 'text-lg' : 'text-xl lg:text-2xl',
-          ]}>{post.data.title}</a
+          ]}
         >
+          {post.data.title}
+        </a>
       </Heading>
       <p class="text-muted-foreground line-clamp-2 text-sm leading-6">{post.data.description}</p>
     </div>
 
-    {
-      topics.length > 0 && (
-        <div class="mt-auto flex flex-wrap gap-1.5 pt-2">
-          {topics.map((topic) => (
-            <TopicBadge locale={locale} topic={topic} tab="posts" />
-          ))}
-        </div>
-      )
-    }
+    {topics.length > 0 && (
+      <div class="mt-auto flex flex-wrap gap-1.5 pt-2">
+        {topics.map((topic) => (
+          <TopicBadge locale={locale} topic={topic} tab="posts" />
+        ))}
+      </div>
+    )}
   </div>
 </li>
