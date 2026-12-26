@@ -6,6 +6,7 @@ export interface Project {
   archived: boolean;
   description: Record<Locale, string>;
   href: string;
+  postSlug?: string;
   topics: Array<{
     slug: string;
     name: string;
@@ -13,6 +14,38 @@ export interface Project {
 }
 
 export const projects: Project[] = [
+  {
+    name: 'rorotify',
+    type: 'desktop client',
+    archived: false,
+    description: {
+      ko: 'Rust와 GPUI로 개발한 네이티브 Spotify 데스크톱 클라이언트입니다. TOML 설정, Vim 스타일 키바인딩, E2EE P2P 그룹 리스닝을 지원합니다.',
+      en: 'Native Spotify desktop client built with Rust and GPUI, with TOML configuration, Vim-like keybindings, and E2EE P2P group listening.',
+      ja: 'RustとGPUIで構築されたネイティブSpotifyデスクトップクライアントです。TOML設定、Vim風キーバインド、E2EE P2Pグループリスニングに対応しています。',
+    },
+    href: 'https://github.com/gymynnym/rorotify',
+    postSlug: 'rorotify',
+    topics: [
+      { slug: 'rust', name: 'Rust' },
+      { slug: 'gpui', name: 'GPUI' },
+      { slug: 'go', name: 'Go' },
+    ],
+  },
+  {
+    name: 'avash',
+    type: 'cli / github action',
+    archived: false,
+    description: {
+      ko: '설정한 이벤트에 따라 Gravatar 아바타를 자동으로 업데이트하는 Go CLI 프로그램이자 GitHub Action입니다.',
+      en: 'Go CLI program and GitHub Action that updates your Gravatar avatar automatically based on configured events.',
+      ja: '設定したイベントに応じてGravatarアバターを自動更新するGo CLIプログラムおよびGitHub Actionです。',
+    },
+    href: 'https://github.com/gymynnym/avash',
+    topics: [
+      { slug: 'go', name: 'Go' },
+      { slug: 'github-actions', name: 'GitHub Actions' },
+    ],
+  },
   {
     name: 'loghub-me',
     type: 'webservice',
