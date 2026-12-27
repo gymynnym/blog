@@ -12,29 +12,27 @@ const toc = headings.filter(({ depth }) => depth > 1);
 const topDepth = Math.min(...toc.map(({ depth }) => depth));
 ---
 
-{
-  toc.length > 0 && (
-    <post-toc class="hidden xl:block">
-      <aside class="sticky top-0 max-h-[calc(100vh-6rem)] overflow-y-auto px-4 py-8">
-        <p class="mb-3 -ml-1 inline-block rounded-sm font-mono text-base font-medium">{ui[locale].contents}</p>
-        <nav aria-label={ui[locale].contents}>
-          <ol class="space-y-1">
-            {toc.map((heading) => (
-              <li class:list={[heading.depth > topDepth && 'pl-3']}>
-                <a
-                  href={`#${heading.slug}`}
-                  class="text-muted-foreground hover:text-foreground aria-[current=location]:text-foreground block py-1 text-sm transition-colors aria-[current=location]:underline"
-                >
-                  {heading.text}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      </aside>
-    </post-toc>
-  )
-}
+{toc.length > 0 && (
+  <post-toc class="hidden xl:block">
+    <aside class="sticky top-0 max-h-[calc(100vh-6rem)] overflow-y-auto px-4 py-8">
+      <p class="mb-3 -ml-1 inline-block rounded-sm font-mono text-base font-medium">{ui[locale].contents}</p>
+      <nav aria-label={ui[locale].contents}>
+        <ol class="space-y-1">
+          {toc.map((heading) => (
+            <li class:list={[heading.depth > topDepth && 'pl-3']}>
+              <a
+                href={`#${heading.slug}`}
+                class="text-muted-foreground hover:text-foreground aria-[current=location]:text-foreground block py-1 text-sm transition-colors aria-[current=location]:underline"
+              >
+                {heading.text}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </aside>
+  </post-toc>
+)}
 
 <script>
   class PostToc extends HTMLElement {

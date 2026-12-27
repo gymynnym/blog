@@ -49,21 +49,20 @@ const labels = ui[lang];
 
 <GlobalLayout title={topic.name} locale={lang} languageLinks={languageLinks}>
   <main class="page-shell">
-    <PageHeading title={topic.name} count={posts.length}
-      ><a href={postsPath(lang)} class="text-link mt-4"
-        ><ArrowLeft class="size-4" aria-hidden="true" />{labels.backToPosts}</a
-      ></PageHeading
-    >
-    {
-      posts.length === 0 ? (
-        <p class="empty-state">{labels.noPosts}</p>
-      ) : (
-        <PostList>
-          {posts.map((post) => (
-            <PostListItem post={post} locale={lang} />
-          ))}
-        </PostList>
-      )
-    }
+    <PageHeading title={topic.name} count={posts.length}>
+      <a href={postsPath(lang)} class="text-link mt-4">
+        <ArrowLeft class="size-4" aria-hidden="true" />
+        {labels.backToPosts}
+      </a>
+    </PageHeading>
+    {posts.length === 0 ? (
+      <p class="empty-state">{labels.noPosts}</p>
+    ) : (
+      <PostList>
+        {posts.map((post) => (
+          <PostListItem post={post} locale={lang} />
+        ))}
+      </PostList>
+    )}
   </main>
 </GlobalLayout>

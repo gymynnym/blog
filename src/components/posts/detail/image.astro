@@ -6,16 +6,14 @@ type Props = HTMLAttributes<'img'>;
 const { title, ...attributes } = Astro.props;
 ---
 
-{
-  title ? (
-    <figure class="post-image">
-      <img {...attributes} title={title} />
-      <figcaption class="post-image-caption">{title}</figcaption>
-    </figure>
-  ) : (
-    <img {...attributes} />
-  )
-}
+{title ? (
+  <figure class="post-image">
+    <img {...attributes} title={title} />
+    <figcaption class="post-image-caption">{title}</figcaption>
+  </figure>
+) : (
+  <img {...attributes} />
+)}
 
 <style>
   .post-image {

@@ -21,19 +21,19 @@ const labels = ui[lang];
 <GlobalLayout title={labels.posts} locale={lang} languageLinks={languageLinks}>
   <main class="mx-auto max-w-6xl p-8">
     <PageHeading title="posts:" count={posts.length} />
-    <div class="mb-6"><TopicFilter locale={lang} /></div>
+    <div class="mb-6">
+      <TopicFilter locale={lang} />
+    </div>
     <section aria-label={labels.posts}>
-      {
-        posts.length === 0 ? (
-          <p class="empty-state">{labels.noPosts}</p>
-        ) : (
-          <PostList>
-            {posts.map((post) => (
-              <PostListItem post={post} locale={lang} />
-            ))}
-          </PostList>
-        )
-      }
+      {posts.length === 0 ? (
+        <p class="empty-state">{labels.noPosts}</p>
+      ) : (
+        <PostList>
+          {posts.map((post) => (
+            <PostListItem post={post} locale={lang} />
+          ))}
+        </PostList>
+      )}
     </section>
   </main>
 </GlobalLayout>

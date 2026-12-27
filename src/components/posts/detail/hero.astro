@@ -22,45 +22,39 @@ const toc = sectionHeadings.filter(({ depth }) => depth === topDepth);
     'text-white',
   ]}
 >
-  {
-    thumbnail && (
-      <>
-        <img
-          src={thumbnail}
-          alt=""
-          class="fixed inset-0 -z-10 h-svh w-full scale-105 object-cover blur-sm"
-          aria-hidden="true"
-        />
-        <div class="absolute inset-0 bg-linear-to-b from-black/60 via-black/65 to-black/80" />
-      </>
-    )
-  }
+  {thumbnail && (
+    <>
+      <img
+        src={thumbnail}
+        alt=""
+        class="fixed inset-0 -z-10 h-svh w-full scale-105 object-cover blur-sm"
+        aria-hidden="true"
+      />
+      <div class="absolute inset-0 bg-linear-to-b from-black/60 via-black/65 to-black/80" />
+    </>
+  )}
 
-  <div
-    class="relative mx-auto flex min-h-[calc(100svh-3.5rem)] max-w-5xl flex-col items-center justify-center gap-10 px-6 pt-14 pb-24 sm:px-8 sm:pt-20 sm:pb-28"
-  >
+  <div class="relative mx-auto flex min-h-[calc(100svh-3.5rem)] max-w-5xl flex-col items-center justify-center gap-10 px-6 pt-14 pb-24 sm:px-8 sm:pt-20 sm:pb-28">
     <slot />
 
-    {
-      toc.length > 0 && (
-        <nav aria-label={ui[locale].contents} class="w-full max-w-2xl text-sm sm:text-base">
-          <ol class="space-y-2">
-            {toc.map((heading, index) => (
-              <li>
-                <a
-                  href={`#${heading.slug}`}
-                  class="flex min-h-8 items-baseline gap-3 transition-opacity hover:opacity-70"
-                >
-                  <span class="shrink-0 font-mono text-xs opacity-65">[{index + 1}]</span>
-                  <span class="grow border-b border-dotted border-current opacity-30" aria-hidden="true" />
-                  <span class="max-w-[80%] text-right leading-6 text-balance">{heading.text}</span>
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      )
-    }
+    {toc.length > 0 && (
+      <nav aria-label={ui[locale].contents} class="w-full max-w-2xl text-sm sm:text-base">
+        <ol class="space-y-2">
+          {toc.map((heading, index) => (
+            <li>
+              <a
+                href={`#${heading.slug}`}
+                class="flex min-h-8 items-baseline gap-3 transition-opacity hover:opacity-70"
+              >
+                <span class="shrink-0 font-mono text-xs opacity-65">[{index + 1}]</span>
+                <span class="grow border-b border-dotted border-current opacity-30" aria-hidden="true" />
+                <span class="max-w-[80%] text-right leading-6 text-balance">{heading.text}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    )}
   </div>
 
   <p class="absolute right-6 bottom-6 z-10 font-mono text-xs text-white/70">

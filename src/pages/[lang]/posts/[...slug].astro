@@ -51,12 +51,12 @@ const nextPost = seriesIndex >= 0 ? seriesPosts[seriesIndex + 1] : undefined;
       <div class="mx-auto xl:grid xl:max-w-7xl xl:grid-cols-[minmax(0,1fr)_minmax(0,48rem)_minmax(0,1fr)]">
         <PostAuthorCard locale={locale} author={post.data.author} />
         <div class="min-w-0 xl:col-start-2">
-          {
-            series && (
-              <PostSeries name={series.data.name[locale]} posts={seriesPosts} currentPostId={post.id} locale={locale} />
-            )
-          }
-          <PostContent><Content components={{ img: PostImage, p: PostParagraph }} /></PostContent>
+          {series && (
+            <PostSeries name={series.data.name[locale]} posts={seriesPosts} currentPostId={post.id} locale={locale} />
+          )}
+          <PostContent>
+            <Content components={{ img: PostImage, p: PostParagraph }} />
+          </PostContent>
         </div>
         <PostToc headings={headings} locale={locale} />
       </div>

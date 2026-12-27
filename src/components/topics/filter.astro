@@ -10,21 +10,19 @@ const { locale } = Astro.props;
 ---
 
 <div data-topic-filter hidden class="flex flex-wrap gap-2">
-  {
-    ['topic', 'series'].map((key) => (
-      <a
-        data-filter-key={key}
-        hidden
-        href=""
-        title={ui[locale].clearFilter}
-        class="bg-muted hover:bg-accent flex min-h-10 items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors"
-      >
-        {key === 'series' && <Layers class="size-5 shrink-0" aria-hidden="true" />}
-        <span data-filter-value />
-        <X class="size-3.5" aria-hidden="true" />
-      </a>
-    ))
-  }
+  {['topic', 'series'].map((key) => (
+    <a
+      data-filter-key={key}
+      hidden
+      href=""
+      title={ui[locale].clearFilter}
+      class="bg-muted hover:bg-accent flex min-h-10 items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors"
+    >
+      {key === 'series' && <Layers class="size-5 shrink-0" aria-hidden="true" />}
+      <span data-filter-value />
+      <X class="size-3.5" aria-hidden="true" />
+    </a>
+  ))}
 </div>
 
 <p data-topic-filter-empty hidden class="empty-state">
