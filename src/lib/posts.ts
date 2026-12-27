@@ -10,7 +10,7 @@ export function postRoute(post: Post): { locale: Locale; slug: string } {
   const slug = slugParts.join('/');
 
   if (!isLocale(locale) || !slug) {
-    throw new Error(`포스트 "${post.id}"는 src/content/posts/{ko|en|ja}/{slug}.mdx 경로에 있어야 합니다.`);
+    throw new Error(`Invalid post ID "${post.id}". Expected src/content/posts/{ko|en|ja}/{slug}.mdx.`);
   }
 
   return { locale, slug };
@@ -25,7 +25,7 @@ export async function publishedPosts(locale?: Locale): Promise<Post[]> {
     const translation = `${slug}:${locale}`;
 
     if (seenTranslations.has(translation)) {
-      throw new Error(`slug "${slug}"의 ${locale} 포스트가 중복되었습니다.`);
+      throw new Error(`Duplicate post for slug "${slug}" in locale "${locale}".`);
     }
     seenTranslations.add(translation);
   }

@@ -12,6 +12,7 @@ interface Props {
 }
 
 const { project, locale, headingTag: Heading = 'h2' } = Astro.props;
+const labels = ui[locale];
 ---
 
 <li
@@ -34,7 +35,7 @@ const { project, locale, headingTag: Heading = 'h2' } = Astro.props;
         <a
           href={postPath(locale, project.postSlug)}
           class="text-muted-foreground hover:text-foreground flex min-h-8 shrink-0 items-center gap-1 font-mono text-xs transition-colors"
-          aria-label={`${ui[locale].readPost}: ${project.name}`}
+          aria-label={`${labels.readPost}: ${project.name}`}
         >
           post
           <ArrowRight class="size-3.5" aria-hidden="true" />
@@ -45,7 +46,7 @@ const { project, locale, headingTag: Heading = 'h2' } = Astro.props;
         class="text-muted-foreground hover:text-foreground flex min-h-8 shrink-0 items-center gap-1 font-mono text-xs transition-colors"
         target="_blank"
         rel="noreferrer"
-        aria-label={`View ${project.name} source on GitHub`}
+        aria-label={labels.viewSource.replace('{project}', project.name)}
       >
         source
         <ArrowUpRight class="size-3.5" aria-hidden="true" />
@@ -64,7 +65,7 @@ const { project, locale, headingTag: Heading = 'h2' } = Astro.props;
         {project.name}
       </a>
     </Heading>
-    <p class="text-muted-foreground mt-3 text-sm leading-6">{project.description[locale]}</p>
+    <p class="text-muted-foreground mt-3 text-sm leading-6">{labels.projectDescriptions[project.name]}</p>
   </div>
 
   <ul class="mt-auto flex flex-wrap gap-1.5 pt-8">

@@ -45,11 +45,11 @@ const nextPost = seriesIndex >= 0 ? seriesPosts[seriesIndex + 1] : undefined;
 <GlobalLayout title={post.data.title} description={post.data.description} locale={locale} languageLinks={languageLinks}>
   <main>
     <article>
-      <PostHero thumbnail={post.data.thumbnail} title={post.data.title} headings={headings} locale={locale}>
+      <PostHero thumbnail={post.data.thumbnail} author={post.data.author} headings={headings} locale={locale}>
         <PostHeader post={post} locale={locale} topics={topics} series={series} />
       </PostHero>
       <div class="mx-auto xl:grid xl:max-w-7xl xl:grid-cols-[minmax(0,1fr)_minmax(0,48rem)_minmax(0,1fr)]">
-        <PostAuthorCard locale={locale} author={post.data.author} />
+        <PostAuthorCard author={post.data.author} />
         <div class="min-w-0 xl:col-start-2">
           {series && (
             <PostSeries name={series.data.name[locale]} posts={seriesPosts} currentPostId={post.id} locale={locale} />

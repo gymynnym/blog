@@ -31,8 +31,7 @@ var (
 	boldMarker  = regexp.MustCompile(`\*{2,}|_{2,}`)
 )
 
-// Mask MDX-only syntax while preserving byte offsets and original line endings.
-func markdownSource(source []byte) []byte {
+func maskMDXSyntax(source []byte) []byte {
 	masked := bytes.Clone(source)
 	for _, pattern := range []*regexp.Regexp{frontmatter, mdxComment, mdxImport} {
 		for _, span := range pattern.FindAllIndex(masked, -1) {
@@ -56,8 +55,7 @@ func escaped(source []byte, offset int) bool {
 
 func space(r rune) bool { return unicode.IsSpace(r) || r == '\uFEFF' }
 
-// CommonMark 0.31.2 §6.2 uses Unicode punctuation AND symbol categories.
-// In particular, ） and 。 behave differently from the last letter in 관점.
+// CommonMark counts both Unicode punctuation and symbols as punctuation.
 func punctuation(r rune) bool { return unicode.IsPunct(r) || unicode.IsSymbol(r) }
 
 func before(source []byte, offset int) rune {
@@ -87,12 +85,10 @@ func flanking(source []byte, m marker) (open, close bool) {
 }
 
 func lint(source []byte) []issue {
-	masked := markdownSource(source)
+	masked := maskMDXSyntax(source)
 	doc := parser.New(parser.WithExtensions(extension.NewGFMParser())).Parse(masked)
-	groups := make(map[ast.Node][]marker)
+	markersByBlock := make(map[ast.Node][]marker)
 
-	// Inspect only delimiters that remain literal text after CommonMark parsing.
-	// Valid **성능 관점**에서 and adjacent inline code never enter this check.
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
 			return ast.WalkContinue, nil
@@ -117,7 +113,7 @@ func lint(source []byte) []issue {
 		for _, match := range boldMarker.FindAllIndex(masked[span.Start:span.Stop], -1) {
 			start, stop := span.Start+match[0], span.Start+match[1]
 			if !escaped(source, start) {
-				groups[block] = append(groups[block], marker{start, stop, source[start]})
+				markersByBlock[block] = append(markersByBlock[block], marker{start, stop, source[start]})
 			}
 		}
 		return ast.WalkContinue, nil
@@ -137,9 +133,9 @@ func lint(source []byte) []issue {
 		}
 	}
 	unparsed := func(m marker) {
-		report(m.start, "굵게 구분자가 일반 텍스트로 남습니다. 구분자를 수정하거나 이스케이프하세요.", false)
+		report(m.start, "Bold delimiter renders as plain text. Correct or escape the delimiter.", false)
 	}
-	for _, markers := range groups {
+	for _, markers := range markersByBlock {
 		for i := 0; i < len(markers); {
 			opener := markers[i]
 			if i+1 >= len(markers) || opener.stop-opener.start != 2 {
@@ -161,10 +157,10 @@ func lint(source []byte) []issue {
 				continue
 			}
 			if !canOpen {
-				report(opener.start, "강조 시작 구분자가 해석되지 않습니다. 여기에 공백을 추가하세요.", true)
+				report(opener.start, "Unrecognized opening bold delimiter. Insert a space before it.", true)
 			}
 			if !canClose {
-				report(closer.stop, "강조 끝 구분자가 해석되지 않습니다. 여기에 공백을 추가하세요.", true)
+				report(closer.stop, "Unrecognized closing bold delimiter. Insert a space after it.", true)
 			}
 		}
 	}
@@ -195,7 +191,6 @@ func fix(source []byte) []byte {
 	}
 	out.Write(source[start:])
 	updated := out.Bytes()
-	// Never write an automatic edit unless it actually removes the parse failure.
 	if len(lint(updated)) != 0 {
 		return source
 	}

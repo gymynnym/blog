@@ -5,7 +5,7 @@ import { z } from 'astro/zod';
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const postDate = z
   .string()
-  .endsWith('+09:00', '날짜는 UTC+9(+09:00)를 명시한 문자열로 작성해야 합니다.')
+  .endsWith('+09:00', 'Dates must be strings with the UTC+9 offset (+09:00).')
   .pipe(z.coerce.date());
 const localizedName = z.object({
   ko: z.string().min(1),
@@ -48,7 +48,7 @@ const posts = defineCollection({
       if (Boolean(post.series) !== Boolean(post.seriesOrder)) {
         context.addIssue({
           code: 'custom',
-          message: 'series와 seriesOrder는 함께 작성해야 합니다.',
+          message: 'Specify series and seriesOrder together.',
         });
       }
     }),

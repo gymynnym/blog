@@ -4,55 +4,75 @@ export type LanguageLinks = Partial<Record<Locale, string>>;
 
 export const defaultLocale: Locale = 'ko';
 
-export const ui = {
-  ko: {
-    posts: '글',
-    homeTitle: '블로그',
-    latestPosts: '최근 글',
-    allPosts: '모든 글 보기',
-    allProjects: '모든 프로젝트 보기',
-    readPost: '글 읽기',
-    backToPosts: '글 목록으로',
-    skipToContent: '본문으로 건너뛰기',
-    blogDescription: '소프트웨어, 도구, 그리고 개발하면서 배우는 것들에 대한 기록입니다.',
-    promptPreset: '예시 질문 선택',
-    promptQuestion: '선택한 질문',
-    promptActions: '질문 복사 또는 AI에서 열기',
-    openInAI: '{platform}에서 질문하기 (새 탭)',
-    platformPromptCopied: '질문을 복사했어요. 입력칸이 비어 있으면 붙여넣어 주세요.',
-    agentPrompts: [
-      { page: 'home', label: '블로그 소개', message: '이 블로그를 읽고, 운영자가 어떤 사람인지 알려줘.' },
-      { page: 'posts', label: '관심사', message: '글들을 살펴보고, 이 사람의 주요 관심사를 정리해 줘.' },
-      { page: 'projects', label: '프로젝트', message: '프로젝트들을 살펴보고, 이 사람이 무엇을 만드는지 알려줘.' },
-      { page: 'posts', label: '추천 글', message: '처음 방문한 사람에게 추천할 글 3개와 그 이유를 알려줘.' },
-    ],
-    copyPrompt: '복사',
-    promptCopySuccess: '질문과 주소를 복사했어요.',
-    promptCopyError: '복사하지 못했어요. 질문을 직접 복사해 주세요.',
-    clearFilter: '필터 해제',
-    feedTitle: 'gymynnym의 블로그',
-    projects: '프로젝트',
-    contact: '연락처',
-    topics: '토픽',
-    browseByTopic: '토픽별 글 보기',
-    series: '시리즈',
-    publishedAt: '게시일',
-    updatedAt: '수정일',
-    noPosts: '아직 작성된 포스트가 없습니다.',
-    noFilterResults: '선택한 조건에 해당하는 항목이 없습니다.',
-    previousPost: '이전 글',
-    nextPost: '다음 글',
-    languages: '언어',
-    contents: '목차',
-    writtenBy: '작성자:',
-    comments: '댓글',
+const ko = {
+  projectsPageDescription: 'Jimin Park의 프로젝트 목록입니다.',
+  viewSource: 'GitHub에서 {project} 소스 코드 확인',
+  projectDescriptions: {
+    rorotify:
+      'Rust와 GPUI로 개발한 네이티브 Spotify 데스크톱 클라이언트입니다. TOML 설정, Vim 스타일 키바인딩, E2EE P2P 그룹 리스닝을 지원합니다.',
+    avash: '설정한 이벤트에 따라 Gravatar 아바타를 자동으로 업데이트하는 Go CLI 프로그램이자 GitHub Action입니다.',
+    'loghub-me': 'LogHub는 개발자들이 지식을 공유하고, 서로의 경험을 나누는 플랫폼입니다.',
+    'vscode-gitui': 'VS Code 통합 터미널에서 GitUI 또는 Lazygit을 실행하는 확장 프로그램입니다.',
   },
+  posts: '글',
+  latestPosts: '최근 글',
+  allPosts: '전체 글 목록',
+  readPost: '글 읽기',
+  backToPosts: '글 목록으로',
+  skipToContent: '본문으로 건너뛰기',
+  blogDescription: '소프트웨어, 도구, 그리고 개발하면서 배우는 것들에 대한 기록입니다.',
+  promptPreset: '예시 질문 선택',
+  promptQuestion: '선택한 질문',
+  promptActions: '질문 복사 또는 AI에서 열기',
+  openInAI: '{platform}에서 질문하기 (새 탭)',
+  platformPromptCopied: '질문을 복사했어요. 입력칸이 비어 있으면 붙여넣어 주세요.',
+  agentPrompts: [
+    { page: 'home', label: '블로그 소개', message: '이 블로그를 읽고, 운영자가 어떤 사람인지 알려줘.' },
+    { page: 'posts', label: '관심사', message: '글을 읽고 이 사람의 주요 관심사를 정리해 줘.' },
+    { page: 'projects', label: '프로젝트', message: '프로젝트를 분석하고 이 사람이 무엇을 개발하는지 알려줘.' },
+    { page: 'posts', label: '추천 글', message: '처음 방문한 사람에게 추천할 글 3개와 그 이유를 알려줘.' },
+  ],
+  copyPrompt: '복사',
+  promptCopySuccess: '질문과 주소를 복사했어요.',
+  promptCopyError: '복사하지 못했어요. 질문을 직접 복사해 주세요.',
+  clearFilter: '필터 해제',
+  feedTitle: 'gymynnym의 블로그',
+  projects: '프로젝트',
+  contact: '연락처',
+  browseByTopic: '토픽별 글 탐색',
+  series: '시리즈',
+  publishedAt: '게시일',
+  updatedAt: '수정일',
+  noPosts: '아직 작성된 포스트가 없습니다.',
+  noFilterResults: '선택한 조건에 해당하는 항목이 없습니다.',
+  previousPost: '이전 글',
+  nextPost: '다음 글',
+  languages: '언어',
+  contents: '목차',
+  writtenBy: '작성자:',
+  comments: '댓글',
+} as const;
+
+export type ProjectName = keyof typeof ko.projectDescriptions;
+
+type Translation<T> = T extends string ? string : { [K in keyof T]: Translation<T[K]> };
+
+export const ui = {
+  ko,
   en: {
+    projectsPageDescription: 'Projects built by Jimin Park',
+    viewSource: 'View {project} source on GitHub',
+    projectDescriptions: {
+      rorotify:
+        'Native Spotify desktop client built with Rust and GPUI, with TOML configuration, Vim-like keybindings, and E2EE P2P group listening.',
+      avash:
+        'Go CLI program and GitHub Action that updates your Gravatar avatar automatically based on configured events.',
+      'loghub-me': 'LogHub is a platform for developers to share knowledge and experiences with each other.',
+      'vscode-gitui': 'A VS Code extension that opens GitUI or Lazygit in the integrated terminal.',
+    },
     posts: 'posts',
-    homeTitle: 'Blog',
     latestPosts: 'Recent posts',
     allPosts: 'View all posts',
-    allProjects: 'View all projects',
     readPost: 'Read post',
     backToPosts: 'Back to posts',
     skipToContent: 'Skip to content',
@@ -79,7 +99,6 @@ export const ui = {
     feedTitle: "gymynnym's blog",
     projects: 'projects',
     contact: 'contact',
-    topics: 'topics',
     browseByTopic: 'Browse by topic',
     series: 'series',
     publishedAt: 'published',
@@ -94,11 +113,18 @@ export const ui = {
     comments: 'comments',
   },
   ja: {
+    projectsPageDescription: 'Jimin Parkが開発したプロジェクトです。',
+    viewSource: 'GitHubで{project}のソースコードを確認',
+    projectDescriptions: {
+      rorotify:
+        'RustとGPUIで構築されたネイティブSpotifyデスクトップクライアントです。TOML設定、Vim風キーバインド、E2EE P2Pグループリスニングに対応しています。',
+      avash: '設定したイベントに応じてGravatarアバターを自動更新するGo CLIプログラムおよびGitHub Actionです。',
+      'loghub-me': 'LogHubは、開発者が知識を共有し、互いの経験を分かち合うためのプラットフォームです。',
+      'vscode-gitui': 'VS Code の統合ターミナルで GitUI または Lazygit を開く拡張機能です。',
+    },
     posts: '記事',
-    homeTitle: 'ブログ',
     latestPosts: '最近の記事',
     allPosts: 'すべての記事',
-    allProjects: 'すべてのプロジェクト',
     readPost: '記事を読む',
     backToPosts: '記事一覧へ',
     skipToContent: '本文へスキップ',
@@ -121,7 +147,6 @@ export const ui = {
     feedTitle: 'gymynnymのブログ',
     projects: 'プロジェクト',
     contact: 'お問い合わせ',
-    topics: 'トピック',
     browseByTopic: 'トピックから記事を探す',
     series: 'シリーズ',
     publishedAt: '公開日',
@@ -135,9 +160,9 @@ export const ui = {
     writtenBy: '著者:',
     comments: 'コメント',
   },
-} as const;
+} as const satisfies Record<Locale, Translation<typeof ko>>;
 
-const dateLocales: Record<Locale, string> = {
+export const languageTags: Record<Locale, string> = {
   ko: 'ko-KR',
   en: 'en-US',
   ja: 'ja-JP',
@@ -153,7 +178,7 @@ export function localeFromPath(pathname: string): Locale {
 }
 
 export function formatDate(value: Date, locale: Locale): string {
-  return new Intl.DateTimeFormat(dateLocales[locale], {
+  return new Intl.DateTimeFormat(languageTags[locale], {
     dateStyle: 'long',
     timeZone: 'Asia/Seoul',
   }).format(value);

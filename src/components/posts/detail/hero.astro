@@ -4,12 +4,12 @@ import { ui, type Locale } from '@/lib/i18n';
 
 interface Props {
   thumbnail?: string;
-  title: string;
+  author?: string;
   headings: MarkdownHeading[];
   locale: Locale;
 }
 
-const { thumbnail, headings, locale } = Astro.props;
+const { thumbnail, author = 'gymynnym', headings, locale } = Astro.props;
 const sectionHeadings = headings.filter(({ depth }) => depth > 1);
 const topDepth = Math.min(...sectionHeadings.map(({ depth }) => depth));
 const toc = sectionHeadings.filter(({ depth }) => depth === topDepth);
@@ -59,13 +59,17 @@ const toc = sectionHeadings.filter(({ depth }) => depth === topDepth);
 
   <p class="absolute right-6 bottom-6 z-10 font-mono text-xs text-white/70">
     {ui[locale].writtenBy}{' '}
-    <a
-      href="https://github.com/gymynnym"
-      class="underline underline-offset-4 transition-opacity hover:opacity-70"
-      target="_blank"
-      rel="me noreferrer"
-    >
-      gymynnym
-    </a>
+    {author === 'gymynnym' ? (
+      <a
+        href="https://github.com/gymynnym"
+        class="underline underline-offset-4 transition-opacity hover:opacity-70"
+        target="_blank"
+        rel="me noreferrer"
+      >
+        {author}
+      </a>
+    ) : (
+      author
+    )}
   </p>
 </section>

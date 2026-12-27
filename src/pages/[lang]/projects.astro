@@ -1,7 +1,7 @@
 ---
 import ProjectsPageContent from '@/components/projects/page-content.astro';
 import GlobalLayout from '@/layouts/global.astro';
-import { locales, type LanguageLinks, type Locale } from '@/lib/i18n';
+import { locales, ui, type LanguageLinks, type Locale } from '@/lib/i18n';
 import { projectsPath } from '@/lib/routes';
 
 export function getStaticPaths() {
@@ -9,9 +9,15 @@ export function getStaticPaths() {
 }
 
 const { lang } = Astro.props as { lang: Locale };
+const labels = ui[lang];
 const languageLinks = Object.fromEntries(locales.map((locale) => [locale, projectsPath(locale)])) as LanguageLinks;
 ---
 
-<GlobalLayout title="projects" description="Projects built by Jimin Park" locale={lang} languageLinks={languageLinks}>
+<GlobalLayout
+  title={labels.projects}
+  description={labels.projectsPageDescription}
+  locale={lang}
+  languageLinks={languageLinks}
+>
   <ProjectsPageContent locale={lang} />
 </GlobalLayout>

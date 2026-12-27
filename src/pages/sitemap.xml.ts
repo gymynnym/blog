@@ -26,7 +26,7 @@ function escapeXml(value: string): string {
 
 export const GET: APIRoute = async ({ site }) => {
   if (!site) {
-    throw new Error('sitemap.xml을 생성하려면 astro.config.mjs의 site 설정이 필요합니다.');
+    throw new Error('Set site in astro.config.mjs to generate sitemap.xml.');
   }
 
   const [posts, topics, series] = await Promise.all([
@@ -37,7 +37,6 @@ export const GET: APIRoute = async ({ site }) => {
   const usedTopicIds = new Set(posts.flatMap((post) => (post.data.topics ?? []).map((topic) => topic.id)));
   const usedSeriesIds = new Set(posts.flatMap((post) => (post.data.series ? [post.data.series.id] : [])));
 
-  // Use localized URLs instead of the duplicate / and /projects pages.
   const entries: SitemapEntry[] = [
     ...localizedPages(homePath),
     ...localizedPages(postsPath),

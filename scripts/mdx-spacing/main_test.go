@@ -64,13 +64,13 @@ func TestEnglishAndDeletedFilesAreIgnored(t *testing.T) {
 	path := "src/content/posts/ja/deleted.mdx"
 	writeFile(t, root, path, "**正常**です。\n")
 	gitOK(t, root, "add", ".")
-	gitOK(t, root, "-c", "user.name=MDX tests", "-c", "user.email=mdx@example.invalid", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "test fixture")
+	gitOK(t, root, "-c", "user.name=MDX tests", "-c", "user.email=mdx@example.invalid", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "test(mdx): Initialize fixture")
 	if err := os.Remove(filepath.Join(root, path)); err != nil {
 		t.Fatal(err)
 	}
 	writeFile(t, root, "src/content/posts/en/article.mdx", "前**内容（補足）**後\n")
 	gitOK(t, root, "add", "-A")
-	if code, output := check(root, "--staged"); code != 0 || !strings.Contains(output, "0개 파일") {
+	if code, output := check(root, "--staged"); code != 0 || !strings.Contains(output, "0 files") {
 		t.Fatalf("English/deletion should be ignored: %d %s", code, output)
 	}
 }
@@ -142,7 +142,7 @@ func TestLefthookIntegration(t *testing.T) {
 	remote := t.TempDir()
 	gitOK(t, remote, "init", "--bare", "--quiet")
 	gitOK(t, root, "remote", "add", "origin", remote)
-	gitOK(t, root, "-c", "user.name=MDX tests", "-c", "user.email=mdx@example.invalid", "-c", "commit.gpgsign=false", "commit", "--quiet", "--allow-empty", "-m", "test fixture")
+	gitOK(t, root, "-c", "user.name=MDX tests", "-c", "user.email=mdx@example.invalid", "-c", "commit.gpgsign=false", "commit", "--quiet", "--allow-empty", "-m", "test(mdx): Initialize fixture")
 	gitOK(t, root, "push", "--quiet", "-u", "origin", "HEAD")
 	invoke := func(args ...string) (string, error) {
 		cmd := exec.Command(lefthook, args...)
@@ -164,14 +164,14 @@ func TestLefthookIntegration(t *testing.T) {
 	writeFile(t, root, path, "説明**IDE（開発環境）**です。\n")
 	gitOK(t, root, "add", "--", path)
 	writeFile(t, root, path, "説明**IDE（開発環境）** です。\n")
-	if output, err := invoke("run", "pre-commit"); err == nil || !strings.Contains(output, "MDX 강조 검사 실패") {
+	if output, err := invoke("run", "pre-commit"); err == nil || !strings.Contains(output, "MDX emphasis check failed") {
 		t.Fatalf("bad staged MDX should be blocked: %v\n%s", err, output)
 	}
 	gitOK(t, root, "add", "--", path)
 	if output, err := invoke("run", "pre-commit"); err != nil {
 		t.Fatalf("fixed staged MDX should pass: %v\n%s", err, output)
 	}
-	gitOK(t, root, "-c", "user.name=MDX tests", "-c", "user.email=mdx@example.invalid", "-c", "commit.gpgsign=false", "commit", "--quiet", "--no-verify", "-m", "add valid post")
+	gitOK(t, root, "-c", "user.name=MDX tests", "-c", "user.email=mdx@example.invalid", "-c", "commit.gpgsign=false", "commit", "--quiet", "--no-verify", "-m", "test(mdx): Add valid post")
 	if output, err := invoke("run", "pre-push"); err != nil {
 		t.Fatalf("valid repository should pass pre-push: %v\n%s", err, output)
 	}
@@ -184,7 +184,7 @@ func TestLefthookIntegration(t *testing.T) {
 		t.Fatalf("unformatted MDX should be blocked on pre-push: %v\n%s", err, output)
 	}
 	writeFile(t, root, path, "説明**IDE（開発環境）**です。\n")
-	if output, err := invoke("run", "pre-push"); err == nil || !strings.Contains(output, "MDX 강조 검사 실패") {
+	if output, err := invoke("run", "pre-push"); err == nil || !strings.Contains(output, "MDX emphasis check failed") {
 		t.Fatalf("bad MDX should be blocked on pre-push: %v\n%s", err, output)
 	}
 	writeFile(t, root, path, "説明**IDE（開発環境）** です。\n")

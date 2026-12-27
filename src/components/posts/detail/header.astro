@@ -25,8 +25,7 @@ const labels = ui[locale];
     </span>
     {post.data.updatedAt && (
       <>
-        {' '}
-        ·{' '}
+        {' / '}
         <span>
           {labels.updatedAt}:{' '}
           <time datetime={post.data.updatedAt.toISOString()}>{formatDate(post.data.updatedAt, locale)}</time>

@@ -23,7 +23,7 @@ func filesToCheck(root string, staged bool, inputs []string) ([]string, error) {
 	if staged {
 		output, err := git(root, "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z", "--", "src/content/posts/ko", "src/content/posts/ja")
 		if err != nil {
-			return nil, fmt.Errorf("staged 파일 조회 실패: %w", err)
+			return nil, fmt.Errorf("failed to list staged files: %w", err)
 		}
 		files = strings.Split(string(output), "\x00")
 	} else if len(inputs) > 0 {
@@ -73,14 +73,14 @@ func run(root string, args []string, stdout, stderr io.Writer) int {
 			fixFiles = true
 		default:
 			if strings.HasPrefix(arg, "-") {
-				fmt.Fprintf(stderr, "알 수 없는 옵션: %s\n", arg)
+				fmt.Fprintf(stderr, "unknown option: %s\n", arg)
 				return 1
 			}
 			inputs = append(inputs, arg)
 		}
 	}
 	if staged && (fixFiles || len(inputs) != 0) {
-		fmt.Fprintln(stderr, "--staged는 --fix 또는 파일 경로와 함께 사용할 수 없습니다. 수정 후 직접 stage해 주세요.")
+		fmt.Fprintln(stderr, "--staged cannot be combined with --fix or file paths. Stage changes manually after fixing them.")
 		return 1
 	}
 	files, err := filesToCheck(root, staged, inputs)
@@ -88,7 +88,7 @@ func run(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	errors, changed := 0, 0
+	issueCount, changed := 0, 0
 	for _, file := range files {
 		path := filepath.Join(root, filepath.FromSlash(file))
 		var source []byte
@@ -98,16 +98,16 @@ func run(root string, args []string, stdout, stderr io.Writer) int {
 			source, err = os.ReadFile(path)
 		}
 		if err != nil {
-			fmt.Fprintf(stderr, "%s: 읽기 실패: %v\n", file, err)
-			errors++
+			fmt.Fprintf(stderr, "%s: failed to read file: %v\n", file, err)
+			issueCount++
 			continue
 		}
 		if fixFiles {
 			updated := fix(source)
 			if !bytes.Equal(source, updated) {
 				if err := os.WriteFile(path, updated, 0o644); err != nil {
-					fmt.Fprintf(stderr, "%s: 수정 실패: %v\n", file, err)
-					errors++
+					fmt.Fprintf(stderr, "%s: failed to write file: %v\n", file, err)
+					issueCount++
 					continue
 				}
 				changed++
@@ -116,11 +116,11 @@ func run(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		for _, item := range lint(source) {
 			fmt.Fprintf(stderr, "%s:%d:%d: %s\n", file, item.Line, item.Column, item.Message)
-			errors++
+			issueCount++
 		}
 	}
-	if errors != 0 {
-		fmt.Fprintf(stderr, "MDX 강조 검사 실패: %d건. pnpm mdx:fix 실행 후 수정된 내용을 stage해 주세요.\n", errors)
+	if issueCount != 0 {
+		fmt.Fprintf(stderr, "MDX emphasis check failed with %d issue(s). Run pnpm mdx:fix, review the changes, and stage them.\n", issueCount)
 		return 1
 	}
 	suffix := ""
@@ -128,9 +128,9 @@ func run(root string, args []string, stdout, stderr io.Writer) int {
 		suffix = " (staged)"
 	}
 	if fixFiles {
-		suffix += fmt.Sprintf(", %d개 수정", changed)
+		suffix += fmt.Sprintf(", %d fixed", changed)
 	}
-	fmt.Fprintf(stdout, "MDX 강조 검사 통과: %d개 파일%s.\n", len(files), suffix)
+	fmt.Fprintf(stdout, "MDX emphasis check passed: %d files%s.\n", len(files), suffix)
 	return 0
 }
 

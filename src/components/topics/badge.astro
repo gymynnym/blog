@@ -1,11 +1,7 @@
 ---
-import { type Locale } from '@/lib/i18n';
+import type { Locale } from '@/lib/i18n';
 import { postsPath, projectsPath } from '@/lib/routes';
-
-interface Topic {
-  slug: string;
-  name: string;
-}
+import type { Topic } from '@/lib/topics';
 
 interface Props {
   topic: Topic;

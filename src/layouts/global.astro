@@ -14,8 +14,8 @@ interface Props {
 
 const {
   title,
-  description = 'gymynnym blog',
   locale = localeFromPath(Astro.url.pathname),
+  description = ui[locale].blogDescription,
   languageLinks,
 } = Astro.props;
 const documentTitle = title ? `${title} | gymynnym` : 'gymynnym | blog';

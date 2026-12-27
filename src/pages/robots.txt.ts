@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 
 export const GET: APIRoute = ({ site }) => {
   if (!site) {
-    throw new Error('robots.txt를 생성하려면 astro.config.mjs의 site 설정이 필요합니다.');
+    throw new Error('Set site in astro.config.mjs to generate robots.txt.');
   }
 
   const sitemapUrl = new URL('/sitemap.xml', site);
