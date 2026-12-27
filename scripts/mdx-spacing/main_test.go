@@ -117,18 +117,36 @@ func TestLefthookIntegration(t *testing.T) {
 	if path, err := exec.Command("mise", "which", "lefthook").Output(); err == nil {
 		lefthook = strings.TrimSpace(string(path))
 	}
-	for _, path := range []string{"lefthook.yml", "scripts/go.mod", "scripts/go.sum", "scripts/mdx-spacing/main.go", "scripts/mdx-spacing/rules.go"} {
+	for _, path := range []string{
+		"lefthook.yml",
+		"package.json",
+		".prettierrc",
+		".prettierignore",
+		"scripts/go.mod",
+		"scripts/go.sum",
+		"scripts/mdx-spacing/main.go",
+		"scripts/mdx-spacing/rules.go",
+	} {
 		data, err := os.ReadFile(filepath.Join(project, path))
 		if err != nil {
 			t.Fatal(err)
 		}
 		writeFile(t, root, path, string(data))
 	}
+	if err := os.Symlink(filepath.Join(project, "node_modules"), filepath.Join(root, "node_modules")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "src/content/posts/ko"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	remote := t.TempDir()
+	gitOK(t, remote, "init", "--bare", "--quiet")
+	gitOK(t, root, "remote", "add", "origin", remote)
 	gitOK(t, root, "-c", "user.name=MDX tests", "-c", "user.email=mdx@example.invalid", "-c", "commit.gpgsign=false", "commit", "--quiet", "--allow-empty", "-m", "test fixture")
+	gitOK(t, root, "push", "--quiet", "-u", "origin", "HEAD")
 	invoke := func(args ...string) (string, error) {
 		cmd := exec.Command(lefthook, args...)
 		cmd.Dir = root
-		// Keep the test repository independent of global mise shim defaults.
 		toolPath := filepath.Join(runtime.GOROOT(), "bin") + string(os.PathListSeparator) + filepath.Dir(lefthook)
 		cmd.Env = append(os.Environ(), "PATH="+toolPath+string(os.PathListSeparator)+os.Getenv("PATH"))
 		out, err := cmd.CombinedOutput()
@@ -136,6 +154,11 @@ func TestLefthookIntegration(t *testing.T) {
 	}
 	if output, err := invoke("install"); err != nil {
 		t.Fatal(err, output)
+	}
+	for _, hook := range []string{"pre-commit", "pre-push"} {
+		if _, err := os.Stat(filepath.Join(root, ".git/hooks", hook)); err != nil {
+			t.Fatalf("expected %s hook to be installed: %v", hook, err)
+		}
 	}
 	path := "src/content/posts/ja/article.mdx"
 	writeFile(t, root, path, "説明**IDE（開発環境）**です。\n")
@@ -147,5 +170,25 @@ func TestLefthookIntegration(t *testing.T) {
 	gitOK(t, root, "add", "--", path)
 	if output, err := invoke("run", "pre-commit"); err != nil {
 		t.Fatalf("fixed staged MDX should pass: %v\n%s", err, output)
+	}
+	gitOK(t, root, "-c", "user.name=MDX tests", "-c", "user.email=mdx@example.invalid", "-c", "commit.gpgsign=false", "commit", "--quiet", "--no-verify", "-m", "add valid post")
+	if output, err := invoke("run", "pre-push"); err != nil {
+		t.Fatalf("valid repository should pass pre-push: %v\n%s", err, output)
+	}
+	writeFile(t, root, path, "説明**IDE（開発環境）** です。   \n")
+	gitOK(t, root, "add", "--", path)
+	if output, err := invoke("run", "pre-commit"); err == nil || !strings.Contains(output, "prettier-lint") {
+		t.Fatalf("unformatted staged MDX should be blocked on pre-commit: %v\n%s", err, output)
+	}
+	if output, err := invoke("run", "pre-push"); err == nil || !strings.Contains(output, "prettier-lint") {
+		t.Fatalf("unformatted MDX should be blocked on pre-push: %v\n%s", err, output)
+	}
+	writeFile(t, root, path, "説明**IDE（開発環境）**です。\n")
+	if output, err := invoke("run", "pre-push"); err == nil || !strings.Contains(output, "MDX 강조 검사 실패") {
+		t.Fatalf("bad MDX should be blocked on pre-push: %v\n%s", err, output)
+	}
+	writeFile(t, root, path, "説明**IDE（開発環境）** です。\n")
+	if output, err := invoke("run", "pre-push"); err != nil {
+		t.Fatalf("fixed repository should pass pre-push: %v\n%s", err, output)
 	}
 }

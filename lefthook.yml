@@ -1,4 +1,17 @@
+lefthook: mise exec -- lefthook
+
 pre-commit:
-  commands:
-    mdx-spacing:
+  parallel: true
+  jobs:
+    - name: mdx-lint
       run: mise exec -- go -C scripts run ./mdx-spacing --staged
+    - name: prettier-lint
+      run: mise exec -- pnpm exec prettier --check --ignore-unknown {staged_files}
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: mdx-lint
+      run: mise exec -- pnpm mdx:check
+    - name: prettier-lint
+      run: mise exec -- pnpm format:check
