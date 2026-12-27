@@ -1,4 +1,5 @@
 ---
+import { ArrowRight, ArrowUpRight } from '@lucide/astro';
 import TopicBadge from '@/components/topics/badge.astro';
 import { formatDate, ui, type Locale } from '@/lib/i18n';
 import { postRoute, type Post } from '@/lib/posts';
@@ -13,92 +14,331 @@ interface Props {
 const { locale, posts } = Astro.props;
 const labels = ui[locale];
 const entries = await Promise.all(
-  posts.slice(0, 6).map(async (post) => {
+  posts.slice(0, 5).map(async (post) => {
     const topics = await resolveTopics(post.data.topics);
     return { ...post.data, topics, href: postPath(locale, postRoute(post).slug) };
   }),
 );
+const numberLabel = (value: number) => String(value).padStart(2, '0');
 ---
 
 <section class="border-t" aria-labelledby="recent-posts">
-  <div class="posts-section">
+  <div class="page-shell">
     <div class="section-heading">
       <h2 id="recent-posts">{labels.latestPosts}</h2>
-      <a href={postsPath(locale)}>{labels.allPosts}</a>
+      <a href={postsPath(locale)} class="all-posts">
+        {labels.allPosts}
+        <ArrowRight class="size-4" aria-hidden="true" />
+      </a>
     </div>
 
     {entries.length ? (
-      <ol class="magazine">
-        {entries.map(({ title, description, thumbnail, publishedAt, topics, href }, index) => (
-          <li class:list={['entry', { lead: index === 0 }]}>
-            <div class="thumbnail">{thumbnail && <img src={thumbnail} alt="" loading="lazy" decoding="async" />}</div>
-            <div class="post-meta">
-              <time datetime={publishedAt.toISOString()}>{formatDate(publishedAt, locale)}</time>
-              {topics.length > 0 && (
-                <div class="post-topics">
-                  {topics.map((topic) => (
-                    <TopicBadge locale={locale} topic={topic} tab="posts" />
-                  ))}
+      <recent-posts>
+        <div class="gallery">
+          <div class="stack">
+            {entries.map(({ title, thumbnail, href }, index) => (
+              <a class="print" href={href} data-depth={index} aria-label={title} inert={index !== 0}>
+                <div class="cover">
+                  {thumbnail ? (
+                    <img src={thumbnail} alt="" loading="lazy" decoding="async" />
+                  ) : (
+                    <span class="font-mono">gymynnym</span>
+                  )}
                 </div>
-              )}
+                <span class="caption">
+                  <span class="font-mono">
+                    {numberLabel(index + 1)} / {numberLabel(entries.length)}
+                  </span>
+                  <span class="caption-title">{title}</span>
+                  <ArrowUpRight class="size-4 shrink-0" aria-hidden="true" />
+                </span>
+              </a>
+            ))}
+          </div>
+          {entries.length > 1 && (
+            <div class="filmstrip" hidden>
+              {entries.map(({ title, thumbnail }, index) => (
+                <button type="button" aria-label={title} aria-pressed={index === 0}>
+                  {thumbnail ? (
+                    <img src={thumbnail} alt="" loading="lazy" decoding="async" />
+                  ) : (
+                    <span class="font-mono">{numberLabel(index + 1)}</span>
+                  )}
+                </button>
+              ))}
             </div>
-            <div class="post-text">
+          )}
+        </div>
+
+        <ol>
+          {entries.map(({ title, publishedAt, topics, href }, index) => (
+            <li data-active={index === 0 ? true : undefined}>
+              <span class="post-number font-mono" aria-hidden="true">
+                {numberLabel(index + 1)}
+              </span>
               <h3>
                 <a class="post-link" href={href}>
                   {title}
                 </a>
               </h3>
-              {index === 0 && <p>{description}</p>}
-            </div>
-          </li>
-        ))}
-      </ol>
+              <div class="post-meta">
+                <time datetime={publishedAt.toISOString()}>{formatDate(publishedAt, locale)}</time>
+                {topics.length > 0 && (
+                  <div class="topics">
+                    {topics.map((topic) => (
+                      <TopicBadge locale={locale} topic={topic} tab="posts" />
+                    ))}
+                  </div>
+                )}
+              </div>
+              <span class="indicator">
+                <ArrowUpRight class="size-5" aria-hidden="true" />
+              </span>
+            </li>
+          ))}
+        </ol>
+      </recent-posts>
     ) : (
       <p class="empty-state">{labels.noPosts}</p>
     )}
   </div>
 </section>
 
+<script>
+  class RecentPosts extends HTMLElement {
+    connectedCallback() {
+      const strip = this.querySelector<HTMLElement>('.filmstrip');
+      if (!strip?.hidden) return;
+      const prints = [...this.querySelectorAll<HTMLAnchorElement>('.print')];
+      const buttons = [...strip.querySelectorAll('button')];
+      const rows = [...this.querySelectorAll('li')];
+      const hover = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+      function preview(index: number) {
+        prints.forEach((print, position) => {
+          const active = position === index;
+          print.dataset.depth = String((position - index + prints.length) % prints.length);
+          print.inert = !active;
+          buttons[position].setAttribute('aria-pressed', String(active));
+          rows[position].toggleAttribute('data-active', active);
+        });
+      }
+
+      rows.forEach((row, index) => {
+        row.addEventListener('pointerenter', (event) => {
+          if (hover.matches && event.pointerType !== 'touch') preview(index);
+        });
+        row.addEventListener('focusin', () => preview(index));
+        buttons[index].addEventListener('click', () => preview(index));
+      });
+      strip.hidden = false;
+    }
+  }
+
+  customElements.define('recent-posts', RecentPosts);
+</script>
+
 <style>
-  .posts-section {
-    width: 100%;
-    max-width: 72rem;
-    margin-inline: auto;
-    padding: clamp(2.5rem, 6vw, 4.5rem) clamp(1.5rem, 4vw, 2rem) clamp(4rem, 8vw, 7rem);
+  .section-heading,
+  .all-posts {
+    display: flex;
+    align-items: center;
   }
 
   .section-heading {
+    gap: clamp(1rem, 2.5vw, 2rem);
+    margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  .section-heading::before {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--border);
+  }
+
+  h2 {
+    order: -1;
+    font-size: clamp(1.5rem, 2.5vw, 2rem);
+    font-weight: 650;
+    letter-spacing: -0.035em;
+  }
+
+  .all-posts {
+    min-height: 2.75rem;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  recent-posts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .gallery {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    align-content: center;
+    gap: clamp(2rem, 5vw, 3.5rem);
+    position: relative;
+    isolation: isolate;
+    padding-block: clamp(2rem, 6vw, 4rem) 1rem;
+  }
+
+  .gallery::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(var(--border) 1px, transparent 1px) center / 14px 14px;
+    mask-image: radial-gradient(ellipse, black 45%, transparent 75%);
+  }
+
+  .stack {
+    display: grid;
+    width: min(86%, 29rem);
+    isolation: isolate;
+  }
+
+  .print {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    padding: clamp(0.375rem, 1vw, 0.625rem);
+    padding-bottom: 0;
+    background: var(--background);
+    border-radius: var(--radius);
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 6%),
+      0 2px 6px rgb(0 0 0 / 10%),
+      0 14px 28px -12px rgb(0 0 0 / 22%);
+    opacity: 0;
+    transform: translateY(-4%) scale(0.92);
+  }
+
+  .print[data-depth='2'] {
+    z-index: 1;
+    opacity: 1;
+    transform: translate(-4%, -4%) rotate(-8deg) scale(0.96);
+  }
+
+  .print[data-depth='1'] {
+    z-index: 2;
+    opacity: 1;
+    transform: translate(4%, -3%) rotate(6deg) scale(0.98);
+  }
+
+  .print[data-depth='0'] {
+    z-index: 3;
+    opacity: 1;
+    transform: rotate(-1.5deg);
+  }
+
+  .cover {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+    font-size: 1.5rem;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .cover img {
+    transform: scale(1.02);
+  }
+
+  .caption {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-    margin-bottom: clamp(1.5rem, 4vw, 2.5rem);
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.875rem 0.25rem;
+    min-width: 0;
+    font-size: 0.875rem;
+    font-weight: 550;
   }
 
-  .section-heading h2 {
-    font-size: clamp(2rem, 4.5vw, 3.5rem);
-    font-weight: 700;
-    line-height: 1.06;
-    letter-spacing: -0.045em;
+  .caption .font-mono {
+    margin-inline-end: auto;
+    flex-shrink: 0;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
   }
 
-  .section-heading a {
-    padding-block: 0.5rem;
-    text-decoration: underline;
-    text-decoration-color: var(--border);
-    text-underline-offset: 0.3em;
+  .caption-title {
+    text-align: right;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
   }
 
-  .section-heading a:hover {
-    text-decoration-color: currentColor;
+  .filmstrip {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    width: min(100%, 25rem);
   }
 
-  .entry {
+  button {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.5rem;
+    max-width: 3.75rem;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+    opacity: 0.72;
+  }
+
+  button[aria-pressed='true'] {
+    opacity: 1;
+    outline: 1.5px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  li {
     position: relative;
     display: grid;
-    min-width: 0;
-    align-content: start;
+    align-items: center;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'number title indicator' 'meta meta meta';
+    gap: 0.5rem clamp(0.75rem, 1.5vw, 1.25rem);
+    padding-block: 1.125rem;
+  }
+
+  li + li {
+    border-top: 1px solid var(--border);
+  }
+
+  .post-number {
+    grid-area: number;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+  }
+
+  h3 {
+    grid-area: title;
+    font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  :is(h3, .caption-title):lang(ko) {
+    word-break: keep-all;
   }
 
   .post-link::after {
@@ -107,146 +347,95 @@ const entries = await Promise.all(
     content: '';
   }
 
-  .thumbnail {
-    overflow: hidden;
-    border-radius: var(--radius);
-    background: var(--muted);
-    aspect-ratio: 16 / 9;
-  }
-
-  .thumbnail img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    scale: 1.02;
-    transition: scale 200ms ease-out;
-  }
-
-  .entry:has(.post-link:hover) img {
-    scale: 1.045;
-  }
-
   .post-meta {
+    grid-area: meta;
+  }
+
+  .post-meta,
+  .topics {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem 0.625rem;
     align-items: center;
+    gap: 0.375rem;
+  }
+
+  time {
+    margin-inline-end: 0.375rem;
     color: var(--muted-foreground);
     font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
   }
 
-  .post-topics {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-  }
-
-  .post-topics > :global(a) {
+  .topics > :global(a) {
     position: relative;
-    z-index: 1;
   }
 
-  .post-text :is(h3, p) {
-    overflow-wrap: anywhere;
-    word-break: keep-all;
+  .indicator {
+    grid-area: indicator;
+    opacity: 0;
+    pointer-events: none;
   }
 
-  .post-text h3 {
-    font-size: 1.0625rem;
-    font-weight: 650;
-    line-height: 1.25;
-    letter-spacing: -0.025em;
-    text-wrap: pretty;
+  li[data-active] .indicator {
+    opacity: 1;
   }
 
-  .post-link:hover {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.19em;
+  li[data-active] .post-number {
+    color: var(--foreground);
+    font-weight: 600;
   }
 
-  .post-text p {
-    display: -webkit-box;
-    overflow: hidden;
-    margin-top: 0.5rem;
-    color: var(--muted-foreground);
-    max-width: 56ch;
-    font-size: 1rem;
-    line-height: 1.5;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-  }
-
-  :is(.post-link, .section-heading a):focus-visible {
+  :is(a, button):focus-visible {
     outline: 2px solid var(--foreground);
     outline-offset: 4px;
   }
 
-  .magazine {
-    display: grid;
-    align-content: start;
+  @media (max-width: 27rem) {
+    .caption {
+      font-size: 0.8125rem;
+      padding-block: 0.625rem;
+      gap: 0.5rem;
+    }
+
+    .caption .font-mono {
+      display: none;
+    }
+
+    .caption-title {
+      margin-inline-end: auto;
+      text-align: left;
+    }
   }
 
-  .lead {
-    margin-bottom: 1.25rem;
-    gap: 0.75rem;
-  }
-
-  .magazine .lead h3 {
-    font-size: clamp(1.75rem, 3.5vw, 2.625rem);
-  }
-
-  .entry:not(.lead) {
-    padding-block: 0.75rem;
-    border-top: 1px solid var(--border);
-    grid-template-columns: minmax(5rem, 24%) minmax(0, 1fr);
-    grid-template-areas: 'media meta' 'media title';
-    align-content: start;
-    align-items: center;
-    gap: 0.125rem 0.875rem;
-  }
-
-  .magazine .entry:not(.lead) .thumbnail {
-    grid-area: media;
-  }
-
-  .magazine .entry:not(.lead) .post-meta {
-    grid-area: meta;
-    align-self: end;
-  }
-
-  .magazine .entry:not(.lead) .post-text {
-    grid-area: title;
-    align-self: start;
+  @media (min-width: 27rem) {
+    li {
+      grid-template-areas: 'number title indicator' 'number meta indicator';
+    }
   }
 
   @media (min-width: 56rem) {
-    .magazine {
-      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-      grid-template-rows: repeat(5, auto);
-      column-gap: clamp(2rem, 4vw, 3.25rem);
-    }
-
-    .magazine .lead {
-      grid-column: 1;
-      grid-row: 1 / -1;
-      margin-bottom: 0;
-    }
-
-    .magazine .entry:not(.lead) {
-      grid-column: 2;
-    }
-
-    .magazine .entry:nth-child(2) {
-      padding-top: 0;
-      border-top: 0;
+    recent-posts {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: clamp(2rem, 5vw, 4rem);
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .thumbnail img {
-      transition: none;
+  @media (hover: hover) and (pointer: fine) {
+    .all-posts:hover {
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+
+    button:hover {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    recent-posts:not(:has(:focus-visible)) .print {
+      transition:
+        transform 200ms cubic-bezier(0.23, 1, 0.32, 1),
+        opacity 150ms ease;
     }
   }
 </style>
