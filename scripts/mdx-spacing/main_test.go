@@ -119,6 +119,8 @@ func TestLefthookIntegration(t *testing.T) {
 	}
 	for _, path := range []string{
 		"lefthook.yml",
+		"mise.toml",
+		"mise.lock",
 		"package.json",
 		".prettierrc",
 		".prettierignore",
@@ -133,6 +135,7 @@ func TestLefthookIntegration(t *testing.T) {
 		}
 		writeFile(t, root, path, string(data))
 	}
+	writeFile(t, root, "pnpm-workspace.yaml", "verifyDepsBeforeRun: false\n")
 	if err := os.Symlink(filepath.Join(project, "node_modules"), filepath.Join(root, "node_modules")); err != nil {
 		t.Fatal(err)
 	}

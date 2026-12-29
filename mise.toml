@@ -3,3 +3,27 @@ go = "latest"
 lefthook = "latest"
 node = "26"
 pnpm = "latest"
+
+[tasks.astro]
+run = "pnpm astro"
+
+[tasks."astro:dev"]
+run = "pnpm dev"
+
+[tasks."astro:build"]
+run = "pnpm build"
+
+[tasks."astro:preview"]
+run = "pnpm preview"
+
+[tasks."prettier:format:check"]
+run = "pnpm exec prettier --check ."
+
+[tasks."prettier:format:fix"]
+run = "pnpm exec prettier --write ."
+
+[tasks."mdx:check"]
+run = "go -C scripts run ./mdx-spacing"
+
+[tasks."mdx:fix"]
+run = "go -C scripts run ./mdx-spacing --fix"

@@ -120,7 +120,7 @@ func run(root string, args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	if issueCount != 0 {
-		fmt.Fprintf(stderr, "MDX emphasis check failed with %d issue(s). Run pnpm mdx:fix, review the changes, and stage them.\n", issueCount)
+		fmt.Fprintf(stderr, "MDX emphasis check failed with %d issue(s). Run mise run mdx:fix, review the changes, and stage them.\n", issueCount)
 		return 1
 	}
 	suffix := ""

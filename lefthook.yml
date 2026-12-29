@@ -4,7 +4,7 @@ pre-commit:
   parallel: true
   jobs:
     - name: mdx-lint
-      run: mise exec -- go -C scripts run ./mdx-spacing --staged
+      run: mise run mdx:check --staged
     - name: prettier-lint
       run: mise exec -- pnpm exec prettier --check --ignore-unknown {staged_files}
 
@@ -12,6 +12,6 @@ pre-push:
   parallel: true
   jobs:
     - name: mdx-lint
-      run: mise exec -- pnpm mdx:check
+      run: mise run mdx:check
     - name: prettier-lint
-      run: mise exec -- pnpm format:check
+      run: mise run prettier:format:check
