@@ -65,7 +65,7 @@ const { locale } = Astro.props;
       const value = clear?.querySelector<HTMLElement>('[data-filter-value]');
       if (!clear || !value) continue;
 
-      const badge = links.find((link) => new URL(link.href).searchParams.get(key) === selected);
+      const badge = links.find((link) => link.dataset[key] === selected);
       const name = badge?.textContent?.trim() || selected;
       const icon = badge?.querySelector('img')?.cloneNode(true) as HTMLImageElement | undefined;
       if (icon) {

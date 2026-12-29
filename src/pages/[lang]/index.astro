@@ -1,15 +1,15 @@
 ---
 import HomePageContent from '@/components/home/page-content.astro';
 import GlobalLayout from '@/layouts/global.astro';
-import { locales, ui, type LanguageLinks, type Locale } from '@/lib/i18n';
-import { homePath } from '@/lib/routes';
+import { locales, ui, type Locale } from '@/lib/i18n';
+import { homePath, localizedLinks } from '@/lib/routes';
 
 export function getStaticPaths() {
   return locales.map((lang) => ({ params: { lang }, props: { lang } }));
 }
 
 const { lang } = Astro.props as { lang: Locale };
-const languageLinks = Object.fromEntries(locales.map((locale) => [locale, homePath(locale)])) as LanguageLinks;
+const languageLinks = localizedLinks(homePath);
 ---
 
 <GlobalLayout description={ui[lang].blogDescription} locale={lang} languageLinks={languageLinks}>

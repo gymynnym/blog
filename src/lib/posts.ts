@@ -1,9 +1,15 @@
 import { getCollection } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
+import { postSummaries } from '@/data/post-summaries';
 import { isLocale, type LanguageLinks, type Locale } from '@/lib/i18n';
 import { postPath } from '@/lib/routes';
 
 export type Post = CollectionEntry<'posts'>;
+
+export function postDescription(post: Post): string {
+  const { description } = post.data;
+  return description.endsWith('...') ? (postSummaries[post.id] ?? description) : description;
+}
 
 export function postRoute(post: Post): { locale: Locale; slug: string } {
   const [locale, ...slugParts] = post.id.split('/');

@@ -27,7 +27,7 @@ const languageTargets = Object.fromEntries(
 ) as Record<Locale, string>;
 const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
 const currentSection = navLinks.find(
-  ({ name, href }) => currentPath === href || currentPath.endsWith(`/${name}`) || currentPath.includes(`/${name}/`),
+  ({ name }) => currentPath.endsWith(`/${name}`) || currentPath.includes(`/${name}/`),
 )?.name;
 ---
 

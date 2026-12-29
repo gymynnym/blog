@@ -1,0 +1,9 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = HTMLAttributes<'h1'>;
+---
+
+<p {...Astro.props} class="text-2xl font-semibold">
+  <slot />
+</p>

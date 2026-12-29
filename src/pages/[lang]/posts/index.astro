@@ -4,9 +4,9 @@ import PageHeading from '@/components/global/page-heading.astro';
 import PostList from '@/components/posts/list.astro';
 import PostListItem from '@/components/posts/list-item.astro';
 import TopicFilter from '@/components/topics/filter.astro';
-import { locales, ui, type LanguageLinks, type Locale } from '@/lib/i18n';
+import { locales, ui, type Locale } from '@/lib/i18n';
 import { publishedPosts } from '@/lib/posts';
-import { postsPath } from '@/lib/routes';
+import { postsPath, localizedLinks } from '@/lib/routes';
 
 export function getStaticPaths() {
   return locales.map((lang) => ({ params: { lang }, props: { lang } }));
@@ -14,11 +14,16 @@ export function getStaticPaths() {
 
 const { lang } = Astro.props as { lang: Locale };
 const posts = await publishedPosts(lang);
-const languageLinks = Object.fromEntries(locales.map((locale) => [locale, postsPath(locale)])) as LanguageLinks;
+const languageLinks = localizedLinks(postsPath);
 const labels = ui[lang];
 ---
 
-<GlobalLayout title={labels.posts} locale={lang} languageLinks={languageLinks}>
+<GlobalLayout
+  title={labels.posts}
+  description={labels.postsPageDescription}
+  locale={lang}
+  languageLinks={languageLinks}
+>
   <main class="mx-auto max-w-6xl p-8">
     <PageHeading title="posts:" count={posts.length} />
     <div class="mb-6">
@@ -29,8 +34,8 @@ const labels = ui[lang];
         <p class="empty-state">{labels.noPosts}</p>
       ) : (
         <PostList>
-          {posts.map((post) => (
-            <PostListItem post={post} locale={lang} />
+          {posts.map((post, index) => (
+            <PostListItem post={post} locale={lang} priority={index === 0} />
           ))}
         </PostList>
       )}

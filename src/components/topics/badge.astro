@@ -1,6 +1,6 @@
 ---
 import type { Locale } from '@/lib/i18n';
-import { postsPath, projectsPath } from '@/lib/routes';
+import { projectsPath, topicPath } from '@/lib/routes';
 import type { Topic } from '@/lib/topics';
 
 interface Props {
@@ -11,12 +11,13 @@ interface Props {
 }
 
 const { topic, locale, tab, variant = 'default' } = Astro.props;
-const listPath = tab === 'posts' ? postsPath(locale) : projectsPath(locale);
-const href = `${listPath}?topic=${encodeURIComponent(topic.slug)}`;
+const href =
+  tab === 'posts' ? topicPath(locale, topic.slug) : `${projectsPath(locale)}?topic=${encodeURIComponent(topic.slug)}`;
 ---
 
 <a
   href={href}
+  data-topic={topic.slug}
   class:list={[
     'inline-flex min-h-7 items-center gap-1.5 rounded-md border px-2 py-1 text-xs leading-4 transition-colors',
     variant === 'overlay'

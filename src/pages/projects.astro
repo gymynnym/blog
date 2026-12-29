@@ -1,11 +1,11 @@
 ---
 import ProjectsPageContent from '@/components/projects/page-content.astro';
 import GlobalLayout from '@/layouts/global.astro';
-import { defaultLocale, locales, ui, type LanguageLinks } from '@/lib/i18n';
-import { projectsPath } from '@/lib/routes';
+import { defaultLocale, ui } from '@/lib/i18n';
+import { projectsPath, localizedLinks } from '@/lib/routes';
 
 const labels = ui[defaultLocale];
-const languageLinks = Object.fromEntries(locales.map((locale) => [locale, projectsPath(locale)])) as LanguageLinks;
+const languageLinks = localizedLinks(projectsPath);
 ---
 
 <GlobalLayout

@@ -26,6 +26,7 @@ const toc = sectionHeadings.filter(({ depth }) => depth === topDepth);
     <>
       <img
         src={thumbnail}
+        fetchpriority="high"
         alt=""
         class="fixed inset-0 -z-10 h-svh w-full scale-105 object-cover blur-sm"
         aria-hidden="true"

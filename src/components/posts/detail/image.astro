@@ -8,11 +8,11 @@ const { title, ...attributes } = Astro.props;
 
 {title ? (
   <figure class="post-image">
-    <img {...attributes} title={title} />
+    <img loading="lazy" decoding="async" {...attributes} title={title} />
     <figcaption class="post-image-caption">{title}</figcaption>
   </figure>
 ) : (
-  <img {...attributes} />
+  <img loading="lazy" decoding="async" {...attributes} />
 )}
 
 <style>

@@ -51,7 +51,11 @@ const posts = defineCollection({
           message: 'Specify series and seriesOrder together.',
         });
       }
-    }),
+    })
+    .transform((post) => ({
+      ...post,
+      updatedAt: post.updatedAt && post.updatedAt >= post.publishedAt ? post.updatedAt : undefined,
+    })),
 });
 
 export const collections = { posts, topics, series };

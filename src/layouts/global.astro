@@ -2,23 +2,13 @@
 import '@/styles/global.css';
 import GlobalHeader from '@/components/global/header.astro';
 import GlobalFooter from '@/components/global/footer.astro';
-import { localeFromPath, ui, type LanguageLinks, type Locale } from '@/lib/i18n';
-import { feedPath } from '@/lib/routes';
+import type { ComponentProps } from 'astro/types';
+import Seo from '@/components/global/seo.astro';
+import { ui } from '@/lib/i18n';
 
-interface Props {
-  title?: string;
-  description?: string;
-  locale?: Locale;
-  languageLinks?: LanguageLinks;
-}
+type Props = ComponentProps<typeof Seo>;
 
-const {
-  title,
-  locale = localeFromPath(Astro.url.pathname),
-  description = ui[locale].blogDescription,
-  languageLinks,
-} = Astro.props;
-const documentTitle = title ? `${title} | gymynnym` : 'gymynnym | blog';
+const { locale, languageLinks } = Astro.props;
 ---
 
 <!doctype html>
@@ -28,14 +18,7 @@ const documentTitle = title ? `${title} | gymynnym` : 'gymynnym | blog';
     <meta name="viewport" content="width=device-width" />
     <link rel="icon" href="https://avatars.githubusercontent.com/u/118962415" />
     <meta name="generator" content={Astro.generator} />
-    <meta name="description" content={description} />
-    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
-    <link rel="alternate" type="application/rss+xml" title={`${documentTitle} RSS`} href={feedPath(locale)} />
-    {languageLinks &&
-      Object.entries(languageLinks).map(([language, href]) => (
-        <link rel="alternate" hreflang={language} href={new URL(href, Astro.site ?? Astro.url).href} />
-      ))}
-    <title>{documentTitle}</title>
+    <Seo {...Astro.props} />
   </head>
   <body class="bg-background text-foreground flex min-h-svh flex-col">
     <a

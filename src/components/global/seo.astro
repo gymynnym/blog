@@ -1,0 +1,138 @@
+---
+import { languageTags, locales, ui, type LanguageLinks, type Locale } from '@/lib/i18n';
+import type { Post } from '@/lib/posts';
+import { alternateLinks, catalogPath, feedPath, homePath, llmsPath, postsPath, seriesPath } from '@/lib/routes';
+
+interface Props {
+  locale: Locale;
+  languageLinks: LanguageLinks;
+  title?: string;
+  description: string;
+  article?: {
+    data: Post['data'];
+    tags: string[];
+    series?: { name: string; slug: string };
+  };
+}
+
+const { locale, languageLinks, title, description, article } = Astro.props;
+const site = Astro.site;
+const path = languageLinks[locale];
+if (!site || !path) throw new Error('Missing site or localized canonical path.');
+const absolute = (path: string) => new URL(path, site).href;
+const canonical = absolute(path);
+const labels = ui[locale];
+const alternates = alternateLinks(languageLinks, site);
+const openGraphLocale = (language: Locale) => languageTags[language].replace('-', '_');
+const documentTitle = title ? `${title} | gymynnym` : labels.feedTitle;
+const image = article?.data.thumbnail ?? 'https://avatars.githubusercontent.com/u/118962415';
+const imageAlt = article?.data.thumbnail ? article.data.title : 'gymynnym';
+const owner = {
+  '@type': 'Person',
+  name: 'Jimin Park',
+  alternateName: 'gymynnym',
+  url: 'https://github.com/gymynnym',
+  sameAs: ['https://zenn.dev/gymynnym'],
+};
+const author =
+  article?.data.author && article.data.author !== owner.alternateName
+    ? { '@type': 'Person', name: article.data.author }
+    : owner;
+const published = article?.data.publishedAt.toISOString();
+const modified = article?.data.updatedAt?.toISOString();
+
+const breadcrumbs = [{ name: labels.feedTitle, item: absolute(homePath(locale)) }];
+if (path.startsWith(postsPath(locale)) && path !== postsPath(locale)) {
+  breadcrumbs.push({ name: labels.posts, item: absolute(postsPath(locale)) });
+}
+if (article?.series) {
+  breadcrumbs.push({ name: article.series.name, item: absolute(seriesPath(locale, article.series.slug)) });
+}
+if (title) breadcrumbs.push({ name: article?.data.title ?? title, item: canonical });
+
+const website = {
+  '@type': 'WebSite',
+  '@id': absolute('/#website'),
+  url: site.href,
+  name: 'gymynnym',
+  inLanguage: locales,
+  publisher: owner,
+};
+const page = {
+  '@type': article ? 'WebPage' : 'CollectionPage',
+  '@id': `${canonical}#webpage`,
+  url: canonical,
+  name: documentTitle,
+  description,
+  inLanguage: locale,
+  isPartOf: { '@id': website['@id'] },
+  breadcrumb:
+    breadcrumbs.length > 1
+      ? {
+          '@type': 'BreadcrumbList',
+          itemListElement: breadcrumbs.map((crumb, index) => ({ '@type': 'ListItem', position: index + 1, ...crumb })),
+        }
+      : undefined,
+};
+const posting = article && {
+  '@type': 'BlogPosting',
+  '@id': `${canonical}#article`,
+  mainEntityOfPage: { '@id': page['@id'] },
+  url: canonical,
+  headline: article.data.title,
+  description,
+  inLanguage: locale,
+  image: article.data.thumbnail,
+  author,
+  publisher: owner,
+  datePublished: published,
+  dateModified: modified,
+  keywords: article.tags,
+  articleSection: article.series?.name,
+};
+const schema = { '@context': 'https://schema.org', '@graph': [website, page, ...(posting ? [posting] : [])] };
+---
+
+<title>{documentTitle}</title>
+<meta name="description" content={description} />
+<meta name="robots" content="max-image-preview:large" />
+<link rel="canonical" href={canonical} />
+<link rel="sitemap" type="application/xml" href={absolute('/sitemap.xml')} />
+<link rel="describedby" type="text/plain" href={absolute(llmsPath)} />
+<link rel="ai-catalog" href={absolute(catalogPath)} />
+<link rel="ard" href={absolute('/.well-known/ard.json')} />
+<link rel="alternate" type="application/rss+xml" title={`${labels.feedTitle} RSS`} href={absolute(feedPath(locale))} />
+{alternates.map(({ language, href }) => (
+  <link rel="alternate" hreflang={language} href={href} />
+))}
+
+<meta property="og:type" content={article ? 'article' : 'website'} />
+<meta property="og:url" content={canonical} />
+<meta property="og:site_name" content="gymynnym" />
+<meta property="og:locale" content={openGraphLocale(locale)} />
+{locales
+  .filter((language) => language !== locale && languageLinks[language])
+  .map((language) => (
+    <meta property="og:locale:alternate" content={openGraphLocale(language)} />
+  ))}
+<meta property="og:title" content={documentTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:image" content={image} />
+<meta property="og:image:alt" content={imageAlt} />
+{article && (
+  <>
+    <meta name="author" content={author.name} />
+    <meta property="article:published_time" content={published} />
+    {modified && <meta property="article:modified_time" content={modified} />}
+    {article.series && <meta property="article:section" content={article.series.name} />}
+    {article.tags.map((tag) => (
+      <meta property="article:tag" content={tag} />
+    ))}
+  </>
+)}
+<meta name="twitter:card" content={article?.data.thumbnail ? 'summary_large_image' : 'summary'} />
+<meta name="twitter:title" content={documentTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={image} />
+<meta name="twitter:image:alt" content={imageAlt} />
+<script type="application/ld+json" is:inline set:html={JSON.stringify(schema).replaceAll('<', '\\u003c')} />

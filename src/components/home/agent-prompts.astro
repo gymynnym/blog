@@ -20,7 +20,7 @@ const paths = {
 const prompts = labels.agentPrompts.map(({ page, label, message }) => ({
   label,
   message,
-  url: new URL(`${paths[page]}/`, Astro.site ?? Astro.url).href,
+  url: new URL(paths[page], Astro.site ?? Astro.url).href,
 }));
 const [initialPrompt] = prompts;
 const platforms = [

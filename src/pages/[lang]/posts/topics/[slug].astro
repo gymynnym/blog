@@ -1,68 +1,43 @@
 ---
-import { getCollection } from 'astro:content';
+import type { InferGetStaticPropsType } from 'astro';
+import { ArrowLeft } from '@lucide/astro';
+import PageHeading from '@/components/global/page-heading.astro';
 import PostList from '@/components/posts/list.astro';
 import PostListItem from '@/components/posts/list-item.astro';
 import GlobalLayout from '@/layouts/global.astro';
-import PageHeading from '@/components/global/page-heading.astro';
-import { ArrowLeft } from '@lucide/astro';
-import { postsPath } from '@/lib/routes';
-import { locales, ui, type LanguageLinks, type Locale } from '@/lib/i18n';
+import { topicPages } from '@/lib/archives';
+import { ui } from '@/lib/i18n';
 import { publishedPosts } from '@/lib/posts';
-import { topicPath } from '@/lib/routes';
-import { resolveTopics, topicFromEntry, type Topic } from '@/lib/topics';
+import { postsPath } from '@/lib/routes';
 
 export async function getStaticPaths() {
-  const posts = await publishedPosts();
-  const usedTopicSlugs = new Set(
-    (await Promise.all(posts.map((post) => resolveTopics(post.data.topics)))).flat().map((topic) => topic.slug),
-  );
-  if (usedTopicSlugs.size === 0) return [];
-
-  const topics = await getCollection('topics');
-
-  return topics
-    .map(topicFromEntry)
-    .filter((topic) => usedTopicSlugs.has(topic.slug))
-    .flatMap((topic) =>
-      locales.map((lang) => ({
-        params: { lang, slug: topic.slug },
-        props: { lang, topic },
-      })),
-    );
+  return topicPages(await publishedPosts());
 }
 
-const { lang, topic } = Astro.props as {
-  lang: Locale;
-  topic: Topic;
-};
-const postsWithTopics = await Promise.all(
-  (await publishedPosts(lang)).map(async (post) => ({ post, topics: await resolveTopics(post.data.topics) })),
-);
-const posts = postsWithTopics
-  .filter(({ topics }) => topics.some((postTopic) => postTopic.slug === topic.slug))
-  .map(({ post }) => post);
-const languageLinks = Object.fromEntries(
-  locales.map((locale) => [locale, topicPath(locale, topic.slug)]),
-) as LanguageLinks;
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { lang, entry, languageLinks, posts } = Astro.props;
+const name = entry.data.name;
 const labels = ui[lang];
+const description = labels.topicPageDescription.replace('{name}', name).replace('{title}', posts[0].data.title);
 ---
 
-<GlobalLayout title={topic.name} locale={lang} languageLinks={languageLinks}>
+<GlobalLayout
+  title={labels.topicPageTitle.replace('{name}', name)}
+  description={description}
+  locale={lang}
+  languageLinks={languageLinks}
+>
   <main class="page-shell">
-    <PageHeading title={topic.name} count={posts.length}>
+    <PageHeading title={name} count={posts.length}>
       <a href={postsPath(lang)} class="text-link mt-4">
         <ArrowLeft class="size-4" aria-hidden="true" />
         {labels.backToPosts}
       </a>
     </PageHeading>
-    {posts.length === 0 ? (
-      <p class="empty-state">{labels.noPosts}</p>
-    ) : (
-      <PostList>
-        {posts.map((post) => (
-          <PostListItem post={post} locale={lang} />
-        ))}
-      </PostList>
-    )}
+    <PostList>
+      {posts.map((post, index) => (
+        <PostListItem post={post} locale={lang} priority={index === 0} />
+      ))}
+    </PostList>
   </main>
 </GlobalLayout>

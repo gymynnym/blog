@@ -1,0 +1,20 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { locales } from '@/lib/i18n';
+import { postsPath } from '@/lib/routes';
+
+type Props = HTMLAttributes<'a'>;
+
+const { href, ...attributes } = Astro.props;
+let target = href;
+if (typeof href === 'string' && locales.some((locale) => href.startsWith(postsPath(locale)))) {
+  const url = new URL(href, Astro.url);
+  if (!url.pathname.endsWith('/')) url.pathname += '/';
+  const hash = url.hash.replace(/%25([\da-f]{2})/gi, '%$1');
+  target = url.pathname + url.search + hash;
+}
+---
+
+<a href={target} {...attributes}>
+  <slot />
+</a>

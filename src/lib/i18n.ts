@@ -5,7 +5,14 @@ export type LanguageLinks = Partial<Record<Locale, string>>;
 export const defaultLocale: Locale = 'ko';
 
 const ko = {
-  projectsPageDescription: 'Jimin Park의 프로젝트 목록입니다.',
+  projectsPageDescription:
+    'Jimin Park의 Spotify 데스크톱 클라이언트 Rorotify, 아바타 자동화 도구 Avash, VS Code 확장 프로그램과 소스 코드를 소개합니다.',
+  postsPageDescription:
+    'PostgreSQL 전문 검색, WireGuard 네트워크, 개발 도구와 오픈 소스 프로젝트 구현에 관한 Jimin Park의 기술 글을 최신순으로 확인하세요.',
+  topicPageTitle: '{name} 관련 글',
+  topicPageDescription: 'Jimin Park의 {name} 관련 글을 최신순으로 정리했습니다. 최근 글은 「{title}」입니다.',
+  seriesPageTitle: '{name} 시리즈',
+  seriesPageDescription: 'Jimin Park의 기술 연재 「{name}」 전체 글을 첫 편부터 순서대로 읽을 수 있습니다.',
   viewSource: 'GitHub에서 {project} 소스 코드 확인',
   projectDescriptions: {
     rorotify:
@@ -20,7 +27,8 @@ const ko = {
   readPost: '글 읽기',
   backToPosts: '글 목록으로',
   skipToContent: '본문으로 건너뛰기',
-  blogDescription: '소프트웨어, 도구, 그리고 개발하면서 배우는 것들에 대한 기록입니다.',
+  blogDescription:
+    'Jimin Park(gymynnym)의 개발 블로그입니다. PostgreSQL 검색, 네트워크, Rust와 Go로 개발한 도구와 오픈 소스 프로젝트 경험을 공유합니다.',
   promptPreset: '예시 질문 선택',
   promptQuestion: '선택한 질문',
   promptActions: '질문 복사 또는 AI에서 열기',
@@ -60,7 +68,15 @@ type Translation<T> = T extends string ? string : { [K in keyof T]: Translation<
 export const ui = {
   ko,
   en: {
-    projectsPageDescription: 'Projects built by Jimin Park',
+    projectsPageDescription:
+      'Explore Jimin Park’s open-source projects, including the Rorotify Spotify desktop client, Avash avatar automation, and a Git extension for VS Code.',
+    postsPageDescription:
+      'Browse Jimin Park’s technical posts on PostgreSQL full-text search, WireGuard networking, developer tools, and building open-source software, newest first.',
+    topicPageTitle: 'Posts about {name}',
+    topicPageDescription: 'Explore Jimin Park’s technical articles about {name}, starting with “{title}”.',
+    seriesPageTitle: '{name} series',
+    seriesPageDescription:
+      'Read Jimin Park’s “{name}” series in order, from the first chapter to the latest installment.',
     viewSource: 'View {project} source on GitHub',
     projectDescriptions: {
       rorotify:
@@ -76,7 +92,8 @@ export const ui = {
     readPost: 'Read post',
     backToPosts: 'Back to posts',
     skipToContent: 'Skip to content',
-    blogDescription: 'Notes on software, tools, and the things I learn while building.',
+    blogDescription:
+      'Jimin Park (gymynnym) writes about PostgreSQL search, networking, and lessons from building open-source tools with Rust and Go.',
     promptPreset: 'Choose an example question',
     promptQuestion: 'Selected question',
     promptActions: 'Copy question or open in AI',
@@ -113,7 +130,14 @@ export const ui = {
     comments: 'comments',
   },
   ja: {
-    projectsPageDescription: 'Jimin Parkが開発したプロジェクトです。',
+    projectsPageDescription:
+      'Jimin Parkが開発したSpotifyクライアントのRorotify、アバター更新ツールのAvash、VS Code拡張機能とそのソースコードを紹介します。',
+    postsPageDescription:
+      'PostgreSQLの全文検索、WireGuardのネットワーク、開発ツールやオープンソース開発に関するJimin Parkの技術記事を新着順に掲載しています。',
+    topicPageTitle: '{name}に関する記事',
+    topicPageDescription: 'Jimin Parkによる{name}の技術記事を新着順に紹介します。最新記事は「{title}」です。',
+    seriesPageTitle: '連載「{name}」',
+    seriesPageDescription: 'Jimin Parkの技術連載「{name}」の各記事を、第1回から順番に読めます。',
     viewSource: 'GitHubで{project}のソースコードを確認',
     projectDescriptions: {
       rorotify:
@@ -128,7 +152,8 @@ export const ui = {
     readPost: '記事を読む',
     backToPosts: '記事一覧へ',
     skipToContent: '本文へスキップ',
-    blogDescription: 'ソフトウェアやツール、ものづくりを通して学んだことを記録しています。',
+    blogDescription:
+      'Jimin Park（gymynnym）の開発ブログです。PostgreSQLの検索、ネットワーク、RustやGoを使ったオープンソース開発の経験を紹介します。',
     promptPreset: '質問例を選ぶ',
     promptQuestion: '選択した質問',
     promptActions: '質問をコピー、またはAIで開く',
@@ -170,11 +195,6 @@ export const languageTags: Record<Locale, string> = {
 
 export function isLocale(value: string | undefined): value is Locale {
   return locales.includes(value as Locale);
-}
-
-export function localeFromPath(pathname: string): Locale {
-  const locale = pathname.split('/')[1];
-  return isLocale(locale) ? locale : defaultLocale;
 }
 
 export function formatDate(value: Date, locale: Locale): string {

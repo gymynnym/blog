@@ -1,17 +1,18 @@
 import type { APIRoute } from 'astro';
-import { getCollection } from 'astro:content';
+import { seriesPages, topicPages } from '@/lib/archives';
 import { locales, type LanguageLinks, type Locale } from '@/lib/i18n';
 import { postRoute, publishedPosts, translationLinks } from '@/lib/posts';
-import { homePath, postPath, postsPath, projectsPath, seriesPagePath, topicPath } from '@/lib/routes';
+import { alternateLinks, homePath, localizedLinks, postPath, postsPath, projectsPath } from '@/lib/routes';
 
 interface SitemapEntry {
   path: string;
   lastmod?: Date;
+  image?: string;
   languageLinks: LanguageLinks;
 }
 
 function localizedPages(pathForLocale: (locale: Locale) => string): SitemapEntry[] {
-  const languageLinks = Object.fromEntries(locales.map((locale) => [locale, pathForLocale(locale)]));
+  const languageLinks = localizedLinks(pathForLocale);
   return locales.map((locale) => ({ path: pathForLocale(locale), languageLinks }));
 }
 
@@ -29,13 +30,8 @@ export const GET: APIRoute = async ({ site }) => {
     throw new Error('Set site in astro.config.mjs to generate sitemap.xml.');
   }
 
-  const [posts, topics, series] = await Promise.all([
-    publishedPosts(),
-    getCollection('topics'),
-    getCollection('series'),
-  ]);
-  const usedTopicIds = new Set(posts.flatMap((post) => (post.data.topics ?? []).map((topic) => topic.id)));
-  const usedSeriesIds = new Set(posts.flatMap((post) => (post.data.series ? [post.data.series.id] : [])));
+  const posts = await publishedPosts();
+  const [topics, series] = await Promise.all([topicPages(posts), seriesPages(posts)]);
 
   const entries: SitemapEntry[] = [
     ...localizedPages(homePath),
@@ -45,36 +41,35 @@ export const GET: APIRoute = async ({ site }) => {
       const { locale, slug } = postRoute(post);
       return {
         path: postPath(locale, slug),
+        image: post.data.thumbnail,
         lastmod: post.data.updatedAt ?? post.data.publishedAt,
         languageLinks: translationLinks(post, posts),
       };
     }),
-    ...topics
-      .filter((topic) => usedTopicIds.has(topic.id))
-      .flatMap((topic) => localizedPages((locale) => topicPath(locale, topic.data.slug))),
-    ...series
-      .filter((item) => usedSeriesIds.has(item.id))
-      .flatMap((item) => localizedPages((locale) => seriesPagePath(locale, item.data.slug))),
+    ...[...topics, ...series].map(({ props: { languageLinks, lang } }) => ({
+      path: languageLinks[lang]!,
+      languageLinks,
+    })),
   ];
 
-  const absoluteUrl = (path: string) => escapeXml(new URL(path.endsWith('/') ? path : `${path}/`, site).href);
   const urls = entries
     .sort((a, b) => a.path.localeCompare(b.path))
-    .map(({ path, lastmod, languageLinks }) => {
-      const alternates = Object.entries(languageLinks).map(
-        ([locale, href]) => `    <xhtml:link rel="alternate" hreflang="${locale}" href="${absoluteUrl(href)}" />`,
+    .map(({ path, lastmod, image, languageLinks }) => {
+      const alternates = alternateLinks(languageLinks, site).map(
+        ({ language, href }) => `    <xhtml:link rel="alternate" hreflang="${language}" href="${escapeXml(href)}" />`,
       );
       return [
         '  <url>',
-        `    <loc>${absoluteUrl(path)}</loc>`,
+        `    <loc>${escapeXml(new URL(path, site).href)}</loc>`,
         ...(lastmod ? [`    <lastmod>${lastmod.toISOString()}</lastmod>`] : []),
         ...alternates,
+        ...(image ? [`    <image:image><image:loc>${escapeXml(image)}</image:loc></image:image>`] : []),
         '  </url>',
       ].join('\n');
     });
   const xml = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
     ...urls,
     '</urlset>',
     '',

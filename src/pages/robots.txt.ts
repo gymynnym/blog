@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { catalogPath } from '@/lib/routes';
 
 export const GET: APIRoute = ({ site }) => {
   if (!site) {
@@ -6,7 +7,8 @@ export const GET: APIRoute = ({ site }) => {
   }
 
   const sitemapUrl = new URL('/sitemap.xml', site);
-  const robots = `User-agent: *\nAllow: /\n\nSitemap: ${sitemapUrl.href}\n`;
+  const catalogUrl = new URL(catalogPath, site);
+  const robots = `User-agent: *\nAllow: /\n\nSitemap: ${sitemapUrl.href}\nAgentmap: ${catalogUrl.href}\n`;
 
   return new Response(robots, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 };
