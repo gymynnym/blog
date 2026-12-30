@@ -1,6 +1,9 @@
 allowBuilds:
   esbuild: true
   sharp: true
+overrides:
+  'svgo@4.1.0>css-select': ^7.0.0
+  'svgo@4.1.0>css-what': ^8.1.0
 minimumReleaseAgeExclude:
   - '@tailwindcss/node@4.3.5'
   - '@tailwindcss/oxide-android-arm64@4.3.5'
