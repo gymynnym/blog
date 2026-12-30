@@ -17,8 +17,8 @@ export const GET: APIRoute = ({ site }) => {
         type: 'application/xml',
         url: new URL('/sitemap.xml', site).href,
         representativeQueries: [
-          'Which articles and projects are published on gymynnym’s blog?',
-          'Where can I find translations of a blog post by Jimin Park?',
+          'Which posts, series, and projects are on gymynnym’s blog?',
+          'Which languages is a given post available in?',
         ],
       },
       ...locales.map((locale) => {
@@ -29,7 +29,7 @@ export const GET: APIRoute = ({ site }) => {
           type: 'application/rss+xml',
           url: new URL(feedPath(locale), site).href,
           representativeQueries: [
-            `What are Jimin Park’s latest technical posts in ${language}?`,
+            `What are gymynnym’s latest posts in ${language}?`,
             `How can I subscribe to gymynnym’s blog in ${language}?`,
           ],
         };
